@@ -115,7 +115,7 @@ eq(iosPaths[1], "@executable_path/Frameworks/libprism.dylib", "iOS: the app's Fr
 eq(iosPaths[2], "/app/love.app/libprism.dylib", "iOS: then the usual folders")
 
 -- A missing library is reported with every path tried.
-local opened, err = PrismBackend.open({ env = function() end, dirs = { "Z:/nowhere" } })
+local opened, err = PrismBackend.open({ env = function() end, dirs = { "Z:/nowhere" }, os = "Windows" })
 check(opened == nil, "open fails without a library")
 check(tostring(err):find("Z:/nowhere/prism.dll", 1, true) ~= nil,
   "failure message lists the paths tried")
