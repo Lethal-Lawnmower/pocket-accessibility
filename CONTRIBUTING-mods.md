@@ -182,7 +182,10 @@ really does not load on Red and the skip line is the launcher's line, `For
 Blue, not Red`, and `"games": ["gold"]` alone does not load on Red either. A
 manifest with neither key still covers every Gen 1 game, so nothing written
 before the key existed changes behavior; list both generations or say `"all"`
-when you mean everywhere.
+when you mean everywhere. For a newly installed mod with no saved per-game
+choice, the launcher's checkboxes default to enabled only for the games this
+list covers (plus any game the player has forced with TRY HERE ANYWAY);
+existing explicit enable/disable choices are unchanged.
 
 Gen 3 is FireRed, LeafGreen, Ruby, Sapphire and Emerald, and `"gen3"` covers
 all five. That includes Ruby, Sapphire and Emerald on purpose: a manifest that
@@ -426,6 +429,19 @@ mod.content.maps:register("MY_ROUTE", {
 })
 ```
 
+**Gen 3 art.** Mirror paths from `<version>/data/generated/gba/` under
+`overrides/gba/` in your mod and restart. For example, FireRed uses
+`overrides/gba/map_tree/tilesets/gTileset_PalletTown/tiles.png` (128x40)
+and `overrides/gba/trainers/front/professor_oak.png` (64x64).
+Use the primary and secondary names in `map_tree/maps/<name>/header.json`.
+Keep tilesets 128 pixels wide at the original height, non-interlaced,
+8-bit indexed, with indices 0 to 15 in the original order. The ROM selects
+palettes per tile. Index 0 is transparent on top. Sprite PNGs use their own
+colors and alpha. Match the original vertical sheet exactly, including all
+64x64 trainer and Pokemon frames, 32x32 icon frames or variable-size
+`ow/` frames. See [Gen 3 PNG overrides](docs/modding.md#gen-3-png-overrides)
+for forms, animation and packed file formats.
+
 **Gen 3 maps.** FireRed, LeafGreen, Ruby, Sapphire and Emerald maps take
 metatile grids instead of a tileset:
 
@@ -533,6 +549,38 @@ that `love.thread` is refused. There is no
 permission that grants raw filesystem access, because no mod needs one:
 everything a mod legitimately writes is already scoped by
 `mod.storage` or the asset-transform derived root.
+
+`mod.fetch:request(url, opts)` sends a POST when you need one, for example
+to sign in to a service with the credentials in the body instead of the
+URL:
+
+```lua
+local job, err = mod.fetch:request("https://example.com/login", {
+  method = "POST",
+  body = "u=" .. user .. "&p=" .. password,
+  contentType = "application/x-www-form-urlencoded",
+  accept = "application/json",
+})
+-- later: local r = mod.fetch:poll(job); r.status, r.code, r.body
+```
+
+- `method` is `"GET"` (the default) or `"POST"`; anything else is refused.
+  `mod.fetch:get(url, opts)` takes the same options.
+- A POST must go to an `https://` URL. A GET may not carry a `body`.
+- `body` is a string of at most 512 KiB. The engine never logs it.
+- `contentType` is `application/x-www-form-urlencoded` (the default),
+  `application/json` or `text/plain`, with an optional `; charset=...`.
+  `accept` may not hold control characters.
+- `poll` adds `code`, the HTTP status. A POST answered with a 4xx or 5xx
+  still polls `"ok"` with the server's reply in `body`, so check `code`.
+- POSTs share the four-in-flight ceiling, the 30 second clamp on
+  `maxSeconds`, the `network` permission and release-on-unload with GET.
+
+Every `mod.fetch` and `mod.postLog` request is sent with a User-Agent the
+engine builds from your manifest, which a mod cannot override:
+`<id>/<version> (Gen1Recomp <engine version>; <OS>)`, for example
+`recomp_achievements_online/2.10.0 (Gen1Recomp 0.4.10; Android)`. Characters
+outside letters, digits and `. + _ -` are dropped from the version.
 
 If your mod used one of the rerouted globals, the fix is almost always
 `mod.storage`. The overlay is a compatibility floor, not a second storage

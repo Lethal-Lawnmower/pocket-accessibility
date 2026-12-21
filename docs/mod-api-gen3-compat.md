@@ -106,6 +106,14 @@ native Gen 3 call site.
   `onSelect` rows. Any other row makes the engine log an error and keep the
   vanilla list (`src/ui/game3/party_menu.lua` `submenu_actions`).
 - *Sprites:* `pokemon.sprite`, `pokemon.icon`.
+  In Emerald, `pokemon.sprite` also runs for alternate front images with
+  `ctx.kind` set to `battle_anim`, `summary_anim`, `evolution_anim`,
+  `hatch_anim` or `contest_anim`. The hook receives the normal or shiny
+  cache sheet path. `ctx.side` is `"front"` and `ctx.frame` is zero-based,
+  so `1` selects the second image. Return the path to one 64x64 replacement
+  image or call `next(path, ctx)` to pass through. Pass-through draws the
+  original animation frame when no other hook replaces it. The first image
+  still uses the static hook, where `ctx.frame` is absent.
 - *The frame (`src/core/Game3.lua`):* `core.logic_speed` (the resolved
   logic-clock multiplier, clamped by `GameSpeed.clamp`; a locked or overridden
   speed never reaches it), `input.step`, `input.pointer`, `input.key`,
@@ -271,7 +279,12 @@ those registries or events are raised from Gen 3 code.
 
 `mod.ui.push` shows a screen registered in `content.screens` on the Gen 3
 stack. This bridge is what an `api` 3 mod gets from `mod.ui`; `api` 1 and 2 mods
-keep the Screens-based `push` and the Gen 1 `TextBox`. The screen draws into the 160x144 interior of the 240x160 frame,
+keep the Screens-based `push` and the Gen 1 `TextBox` and `Font`. The screen draws into the 160x144 interior of the 240x160 frame,
 translated to (40, 8); set `gbaCanvas = true` on the state to draw in the full
-frame. `mod.ui.TextBox` opens the native message window and does not support
-the `choice` or `stay` options. The bridge is `src/ui/game3/mod_ui.lua`.
+frame. The screen's `update` reads `game.input`, and a press that pops the
+screen is spent on it, so it never also reaches the menu underneath.
+`mod.ui.TextBox` opens the native message window and does not support
+the `choice` or `stay` options. `mod.ui.Font` draws with the game's font and
+window frame (`draw`, `width`, `drawBox`, `drawCode` for the Theme cursor and
+more arrow, `lineHeight`); the Gen 1 widgets and `src.render.Font` itself have
+no Gen 3 font data and draw no text. The bridge is `src/ui/game3/mod_ui.lua`.

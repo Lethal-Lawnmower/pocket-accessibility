@@ -181,11 +181,14 @@ end
 drawn = {}
 local copyLoop = love.errorhandler("src/core/Game2.lua:42: crash")
 copyLoop()
-eq(copiedPath, "/tmp/pokeport-stub-save/lua-error.log",
-  "Ctrl+C copies the exact log path")
+check(type(copiedPath) == "string"
+    and copiedPath:find("Game2.lua:42: crash", 1, true) ~= nil
+    and copiedPath:find("stack traceback", 1, true) ~= nil
+    and copiedPath:find("/tmp/pokeport-stub-save/lua-error.log", 1, true) ~= nil,
+  "Ctrl+C copies the full error log entry")
 display = table.concat(drawn, "\n")
 check(display:find("copied to clipboard", 1, true) ~= nil,
-  "screen confirms the copied path")
+  "screen confirms the copied log")
 
 love.event.poll = function()
   local sent = false
@@ -196,8 +199,35 @@ love.event.poll = function()
     end
   end
 end
+local realLifecycle = package.loaded["src.core.SessionLifecycle"]
+local ended = 0
+package.loaded["src.core.SessionLifecycle"] = { endProcess = function() ended = ended + 1 end }
 local clickLoop = love.errorhandler("src/core/Game2.lua:42: crash")
 eq(clickLoop(), 1, "clicking Close game exits the crash screen")
+eq(ended, 1, "closing the crash screen stops process workers before the restart")
+
+local realThreads = package.loaded["src.mods.ModThreads"]
+local realGetOS, realExit = love.system.getOS, os.exit
+local exits, settles = {}, 0
+os.exit = function(code) exits[#exits + 1] = code end
+local function closeOn(osName, modCodeRan)
+  exits, settles, ended = {}, 0, 0
+  love.system.getOS = function() return osName end
+  package.loaded["src.mods.ModThreads"] = { modCodeRan = modCodeRan,
+    settle = function() settles = settles + 1 return false end }
+  return love.errorhandler("src/core/Game2.lua:42: crash")()
+end
+closeOn("iOS", true)
+eq(ended, 1, "iOS crash close after mods ran still stops process workers")
+eq(settles, 1, "iOS crash close after mods ran waits for mod threads")
+eq(exits[1], 1, "iOS crash close after mods ran ends the process instead of restarting LOVE")
+eq(closeOn("iOS", false), 1, "iOS crash close with no mod code keeps the restart")
+eq(#exits, 0, "iOS crash close with no mod code does not end the process")
+eq(closeOn("OS X", true), 1, "desktop crash close after mods ran keeps its return")
+eq(#exits, 0, "desktop crash close never calls os.exit")
+love.system.getOS, os.exit = realGetOS, realExit
+package.loaded["src.mods.ModThreads"] = realThreads
+package.loaded["src.core.SessionLifecycle"] = realLifecycle
 
 love.event.poll = function()
   local sent = false

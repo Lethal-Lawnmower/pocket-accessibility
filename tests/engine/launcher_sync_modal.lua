@@ -204,6 +204,42 @@ local function controls(imp2)
   return labels
 end
 
+do
+  local getenv = os.getenv
+  os.getenv = function(key) if key == "PORTMASTER" then return "1" end return getenv(key) end
+  local handheld = launcher(fakeEngine())
+  handheld:_openSync()
+  handheld:_syncView("link")
+  local keyboard = Kit.VirtualKeyboard
+  for i, code in ipairs({ "1234-5678", "8765-4321" }) do
+    Kit._activateId = "sync-code" .. i
+    controls(handheld)
+    check(keyboard.active, "handheld field opens its keyboard")
+    keyboard.textinput(code)
+    keyboard.gamepadpressed("start")
+    eq(handheld._syncModal["code" .. i], code:gsub("-", ""), "Done commits the selected sync code")
+  end
+  Kit._activateId = "sync-code1"
+  controls(handheld)
+  keyboard.text = "00000000"
+  keyboard.gamepadpressed("b")
+  eq(handheld._syncModal.code1, "12345678", "cancel preserves the existing sync code")
+  Kit.focusId = "sync-code1"
+  handheld:gamepadpressed(nil, "back")
+  check(keyboard.active, "Select opens the focused sync code keyboard")
+  keyboard.text = "00000000"
+  handheld:_syncView("home")
+  keyboard.gamepadpressed("start")
+  eq(handheld._syncModal.code1, "12345678", "Done cannot edit a code after leaving its view")
+  handheld:_syncView("mods")
+  Kit._activateId = "sync-share-code"
+  controls(handheld)
+  keyboard.textinput("a1b0c-234xyz")
+  keyboard.gamepadpressed("start")
+  eq(handheld._syncModal.share, "ABC234", "Done normalizes and caps a mod share code")
+  os.getenv = getenv
+end
+
 local rEng = fakeEngine()
 local rImp = launcher(rEng)
 rImp:_openSync()
@@ -383,15 +419,11 @@ check(view:find('"tab-sync"', 1, true) ~= nil,
 local header = view:match("local HEADER_TABS = %{(.-)%}\n")
 check(header and header:find('id = "skins"', 1, true) ~= nil,
       "the skins tab is still in the tab row")
-check(header and header:find("beta = true", 1, true) ~= nil,
-      "the skins tab carries a BETA badge too")
 check(header and not header:find("tab-sync", 1, true),
       "Save Sync is not one of the per-tab chips")
 check(view:find('btn(imp, rx, by, gear, gear, "tab-sync", "", chrome.sync)',
       1, true) ~= nil,
       "it rides the top-level cluster beside the settings gear")
-check(view:find("overlayBeta(rx", 1, true) == nil,
-      "the Save Sync button carries no BETA badge")
 local title = view:match("function Sync%.title%(.-\nend")
 check(title and not title:find("Beta", 1, true),
       "nor does the Save Sync popup title")

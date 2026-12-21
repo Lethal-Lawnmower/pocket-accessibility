@@ -396,6 +396,7 @@ CacheContract.VERSION_REQUIRED_FILES_OVERRIDE = {
     "data/generated/gba/doors/manifest.lua",
     "data/generated/gba/doors/pallet.rgba",
     "data/generated/gba/native/manifest.lua",
+    "data/generated/gba/native/anim_index.lua",
     -- src/scrcmd.c:711, include/constants/layouts.h:253,267,268,308
     "data/generated/gba/native/layouts/alt_264.mid",
     "data/generated/gba/native/layouts/alt_278.mid",
@@ -762,6 +763,11 @@ CacheContract.VERSION_REQUIRED_FILES_OVERRIDE = {
 }
 do
   local frlg = CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.firered
+  frlg[#frlg + 1] = "data/generated/gba/map_tree/tilesets/gTileset_General/tiles.png"
+  frlg[#frlg + 1] = "data/generated/gba/map_tree/maps/PalletTown/header.json"
+  frlg[#frlg + 1] = "data/generated/gba/pokemon/front/bulbasaur.png"
+  frlg[#frlg + 1] = "data/generated/gba/trainers/front/professor_oak.png"
+  frlg[#frlg + 1] = "data/generated/gba/ow/red_normal.png"
   for _, path in ipairs(require("src.import.gba.battle_anim_extract").FRLG_REQUIRED) do
     frlg[#frlg + 1] = "data/generated/gba/" .. path
   end
@@ -849,6 +855,11 @@ function CacheContract.planFilesFor(version)
     end
   end
   for _, path in ipairs(CacheContract.PLAN_CORE_FILES) do add(path) end
+  add("data/generated/gba/map_tree/tilesets/gTileset_General/tiles.png")
+  add("data/generated/gba/map_tree/maps/LittlerootTown/header.json")
+  add("data/generated/gba/pokemon/front/bulbasaur.png")
+  add("data/generated/gba/trainers/front/youngster.png")
+  add("data/generated/gba/ow/brendan_normal.png")
   for _, path in ipairs(Plans.required(Plans.of(version), CachePaths.CACHE_ROOT)) do add(path) end
   if version == "emerald" then
     local cfg = require("src.import.gba.games.emerald").BATTLE_UI
@@ -958,7 +969,35 @@ local function nativeMeta(fs)
   if ok and type(meta) == "table" then return meta end
 end
 
-local function nativeDataReady(version, fs, sha1)
+local function frlgAnimReady(fs)
+  return require("src.import.gba.tileset_anims_firered").ready("data/generated/gba/native/", fs.read, fs.exists)
+end
+
+local GEN2_ROM_TEXT_CANARIES = {
+  "SetDefaultBoxNames.Box",
+  "_BillsPC.strings#1",
+}
+
+local function gen2RomTextReady(fs)
+  local path = "data/generated/rom_text.lua"
+  local raw = fs.read and fs.read(path)
+  if type(raw) ~= "string" then return false, path end
+  local loader = loadstring or load
+  local chunk = loader(raw, "@" .. path)
+  if not chunk then return false, path end
+  local ok, text = pcall(chunk)
+  if not ok or type(text) ~= "table" then return false, path end
+  for _, label in ipairs(GEN2_ROM_TEXT_CANARIES) do
+    if type(text[label]) ~= "string" then
+      return false, path .. "#" .. label
+    end
+  end
+  return true
+end
+
+local function generatedDataReady(version, fs, sha1)
+  if GameVersion.generation(version) == 2 then return gen2RomTextReady(fs) end
+  if version == "firered" or version == "leafgreen" then return frlgAnimReady(fs) end
   if not nativeRs(version) then return true end
   local path = "data/generated/gba/meta.json"
   if sha1 ~= nil and type(sha1) ~= "string" then return false, path end
@@ -988,7 +1027,7 @@ function CacheContract.allRequiredFilesExist(version, fs, sha1)
       end
     end
     if missingPath then return false, missingPath end
-    return nativeDataReady(version, fs, sha1)
+    return generatedDataReady(version, fs, sha1)
   end)
   if not ok then return false, complete end
   return complete, missing
@@ -1103,7 +1142,7 @@ function CacheContract.sourceTreeHasData(version)
       end
     end
   end
-  if nativeRs(version) then
+  if nativeRs(version) or GameVersion.generation(version) == 2 then
     local exact = {
       read = function(path)
         local full = prefix .. path
@@ -1115,7 +1154,7 @@ function CacheContract.sourceTreeHasData(version)
           and love.filesystem.getRealDirectory(full) == source
       end,
     }
-    return nativeDataReady(version, exact)
+    return generatedDataReady(version, exact)
   end
   return true
 end
@@ -1152,7 +1191,7 @@ local function sourceReady(version, fs, semantic)
   if not complete then return nil end
   local first = prefix .. CacheContract.requiredFiles(version, semantic)[1]
   if fs.getRealDirectory(first) ~= fs.getSource() then return nil end
-  if nativeRs(version) then
+  if nativeRs(version) or GameVersion.generation(version) == 2 then
     local source = fs.getSource()
     for _, path in ipairs(CacheContract.requiredFiles(version, semantic)) do
       if fs.getRealDirectory(prefix .. path) ~= source then return nil end
@@ -1167,7 +1206,7 @@ local function sourceReady(version, fs, semantic)
         return isFileAt(fs, full) and fs.getRealDirectory(full) == source
       end,
     }
-    if not nativeDataReady(version, relative) then return nil end
+    if not generatedDataReady(version, relative) then return nil end
   end
   return { kind = "source", prefix = prefix }
 end
@@ -1195,8 +1234,8 @@ function CacheContract.inspect(version, fs, opts)
       read = function(path) return readAt(fs, prefix .. path) end,
       exists = function(path) return isFileAt(fs, prefix .. path) end,
     }
-    local ready, invalid = nativeDataReady(version, relative, marker:match(":([%x]+)$"))
-    if not ready then return nil, "not_imported", "native cache data is missing or stale: " .. tostring(invalid) end
+    local ready, invalid = generatedDataReady(version, relative, marker:match(":([%x]+)$"))
+    if not ready then return nil, "not_imported", "generated cache data is missing or stale: " .. tostring(invalid) end
   end
   return { kind = "cache", prefix = prefix, marker = marker }
 end

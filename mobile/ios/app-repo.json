@@ -13,6 +13,90 @@
       "category": "games",
       "versions": [
         {
+          "version": "0.4.19",
+          "date": "2026-12-21",
+          "size": 44837301,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.19/gen1recomp++-0.4.19-ios.ipa",
+          "localizedDescription": "dev into main\n\n## Contributors\n\n- @bryanthaboi"
+        },
+        {
+          "version": "0.4.18",
+          "date": "2026-12-17",
+          "size": 44836681,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.18/gen1recomp++-0.4.18-ios.ipa",
+          "localizedDescription": "dev into main\n\n## Contributors\n\n- @bryanthaboi"
+        },
+        {
+          "version": "0.4.17",
+          "date": "2026-12-17",
+          "size": 44830326,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.17/gen1recomp++-0.4.17-ios.ipa",
+          "localizedDescription": "important enhancements\n\n## Contributors\n\n- @bryanthaboi"
+        },
+        {
+          "version": "0.4.16",
+          "date": "2026-12-16",
+          "size": 44829675,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.16/gen1recomp++-0.4.16-ios.ipa",
+          "localizedDescription": "actually featured\n\n## Contributors\n\n- @bryanthaboi"
+        },
+        {
+          "version": "0.4.15",
+          "date": "2026-12-16",
+          "size": 44829402,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.15/gen1recomp++-0.4.15-ios.ipa",
+          "localizedDescription": "featured\n\n## Contributors\n\n- @bryanthaboi"
+        },
+        {
+          "version": "0.4.14",
+          "date": "2026-12-16",
+          "size": 44829557,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.14/gen1recomp++-0.4.14-ios.ipa",
+          "localizedDescription": "smh @ belacmu\n\n## Issues closed\n\n- #1642 Gold mod translation do not work in some words\n- #3188 mod.fetch: no POST with a reply, and the User-Agent can't carry the mod's version\n- #3189 Yellow's partner species is hard-coded to PIKACHU, so a mod can't change the partner\n- #3190 Gen 3: wild catches never get an origin game, so Box exports stamp the destination game (PKHeX legality mismatch)\n- #3200 Going into battle cause a line on across the screen\n- #3201 trying mystery events on sapphire crashes\n\n## Contributors\n\n- @belacmu\n- @bryanthaboi\n- @thibautbus"
+        },
+        {
+          "version": "0.4.13",
+          "date": "2026-12-14",
+          "size": 44831193,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.13/gen1recomp++-0.4.13-ios.ipa",
+          "localizedDescription": "wtf why does it still say beta\n\n## Contributors\n\n- @bryanthaboi\n- @Nexhas28"
+        },
+        {
+          "version": "0.4.12",
+          "date": "2026-12-13",
+          "size": 44826256,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.12/gen1recomp++-0.4.12-ios.ipa",
+          "localizedDescription": "enhancement\n\n## Contributors\n\n- @bryanthaboi"
+        },
+        {
+          "version": "0.4.11",
+          "date": "2026-12-13",
+          "size": 44825231,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.11/gen1recomp++-0.4.11-ios.ipa",
+          "localizedDescription": "Performance enhancements all gens\n\n## Issues closed\n\n- #3192 [Gen3, Modding] Local Generated Cache Issues\n\n## Contributors\n\n- @bryanthaboi"
+        },
+        {
+          "version": "0.4.10",
+          "date": "2026-12-07",
+          "size": 44818970,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.10/gen1recomp++-0.4.10-ios.ipa",
+          "localizedDescription": "Download the right version for your device below.\n\n## Issues closed\n\n- #3180 LeafGreen ↔ FireRed: Union Room battle doesn’t start, and exiting traps players behind the Pokémon Center counter\n- #3183 Incorrect Trainer Appears music is being played on many trainer classes when they spot you\n\n## Contributors\n\n- @bryanthaboi"
+        },
+        {
+          "version": "0.4.9",
+          "date": "2026-12-04",
+          "size": 44819513,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.9/gen1recomp++-0.4.9-ios.ipa",
+          "localizedDescription": "security.ubuntu.com now 403s the openssl pool listing the love-ps4 runtime scrapes for libssl1.1, which failed the PS4 release job. The release job now downloads a pinned libssl1.1 .deb by name, checks its sha256 and hands it to make-pkg-plus.sh through PS4_PKGTOOL_OPENSSL_LIB.\n\n## Issues closed\n\n- #3150 [Idea - Not a bug] Derive default enable settings from configured games for a mod\n- #3151 Unable to trade between fire red and emerald\n- #3153 Problem in Red's AI\n- #3154 [Modding API] No way to replace second frame of animated Pokemon sprites\n- #3155 [Gen 2] Crash when opening PC Box: ROM text SetDefaultBoxNames.Box is not in the cache\n- #3156 Lag druing Flamethrower attack animation\n- #3158 Some NPC Pokémon have the wrong ability\n- #3159 FRLG: script menus are confirmed by the A press that opened them when text is instant (Seagallop ferry stuck between One/Two Island, elevator)\n- #3160 Lua memory grows ~0.1 MB on every quick load (F2) and is never released\n- #3162 Stat increases don't show up when you level up a pokémon with rare candies.\n- #3163 Crosshair problem in PokéNav\n- #3164 Sync Bug\n- #3167 Missing Animations Fire Red\n- #3169 Substitute not working correctly in Gen 3\n- #3170 Strength unobtainable in Emerald\n- #3172 Gen 2: changeblock/CUT edits survive CONTINUE, soft reset and return to title\n- #3173 [FireRed/0.4.8] Opponent Pokémon after the lead are never registered as seen\n- #3174 Copy error in android devices touchscreen\n- #3175 Game random Crashes and makes me reupdate\n\n## Contributors\n\n- @bryanthaboi\n- @Ellimisty\n- @Fileover\n- @Waifu4Life"
+        },
+        {
+          "version": "0.4.8",
+          "date": "2026-11-17",
+          "size": 44801773,
+          "downloadURL": "https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.8/gen1recomp++-0.4.8-ios.ipa",
+          "localizedDescription": "Added recomp launcher support and some other junk type stuff\n\n## Issues closed\n\n- #887 MacOS Closing game just keeps reopening\n- #960 Missing sounds for logging off & walking into NPCs\n- #1151 [Gold] Following up of #1127\n- #1153 Battle hooks can't gate whether an action happens at all\n- #1154 Red rom not installing.\n- #1188 GoldenRod tower softlock\n\n## Contributors\n\n- @bryanthaboi\n- @Xarishark"
+        },
+        {
           "version": "0.4.7",
           "date": "2026-11-15",
           "size": 44801142,

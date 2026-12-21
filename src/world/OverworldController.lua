@@ -3,6 +3,7 @@
 -- surfing, Cut trees, trainer sight lines, and dispatches interactions to
 -- map scripts (data/scripts/), marts, nurses or extracted text.
 
+local VoidFade = require("src.render.VoidFade")
 local Assets = require("src.render.Assets")
 local Camera = require("src.render.Camera")
 local PixelCanvas = require("src.render.PixelCanvas")
@@ -350,6 +351,7 @@ end
 function OverworldState._setGameForTest(g) Game = g end
 
 function OverworldState:exit()
+  self.voidFade = nil
   self.map = nil
   self.neighbors = nil
 end
@@ -357,6 +359,7 @@ end
 function OverworldState:enter(mapId, x, y, facing, opts)
   Game = require("src.core.Game")
   Game.overworld = self
+  self.voidFade = {}
   Collision.load(Game.data) -- tile-pair (elevation) collisions
   Encounter.load(Game.data) -- constants.encounterBuckets
   mapScripts = require("data.scripts.init")
@@ -1328,13 +1331,13 @@ function OverworldState:pushBattle(battle, trainerNpc)
 end
 
 -- engine/battle/battle_transitions.asm:28
-function OverworldState:oamCulled(e)
-  if self.battleOamKeep == nil then return OverworldState.spriteOutOfView(self, e) end
+function OverworldState:oamCulled(e, vw, vh)
+  if self.battleOamKeep == nil then return OverworldState.spriteOutOfView(self, e, vw, vh) end
   return e ~= self.player and e ~= self.battleOamKeep
 end
 
 -- engine/overworld/movement.asm:489-509
-function OverworldState:spriteOutOfView(e)
+function OverworldState:spriteOutOfView(e, vw, vh)
   local p = self.player
   if e == p or not (p and p.cellX and e.cellX) then return false end
   if GameVersion.generation() ~= 1 then return false end
@@ -1342,9 +1345,11 @@ function OverworldState:spriteOutOfView(e)
   for _, mv in ipairs(self.scriptMoves or {}) do
     if mv.entity == e then return false end
   end
-  local r = Game and Game.renderer
-  local vw, vh = 160, 144
-  if r and r.worldViewSize then vw, vh = r:worldViewSize() end
+  if not (vw and vh) then
+    local r = Game and Game.renderer
+    vw, vh = 160, 144
+    if r and r.worldViewSize then vw, vh = r:worldViewSize() end
+  end
   if vw > 160 or vh > 144 then return false end
   local x = e.moving and e.targetX or e.cellX
   local y = e.moving and e.targetY or e.cellY
@@ -1458,6 +1463,7 @@ function OverworldState:updateParallel()
 end
 
 function OverworldState:update(dt)
+  if self.voidFade then VoidFade.tick(self.voidFade) end
   if self._modScriptLock then
     self._modScriptLock:isRunning()
   end
@@ -1705,9 +1711,15 @@ function OverworldState:update(dt)
     return
   end
 
+  local wanderW, wanderH
   for _, npc in ipairs(self.npcs) do
+    if npc.wanders and not wanderW then
+      local r = Game and Game.renderer
+      wanderW, wanderH = 160, 144
+      if r and r.worldViewSize then wanderW, wanderH = r:worldViewSize() end
+    end
     -- engine/overworld/movement.asm:130
-    if not (npc.wanders and self:spriteOutOfView(npc)) then
+    if not (npc.wanders and self:spriteOutOfView(npc, wanderW, wanderH)) then
       npc:update(self.map, self.entities)
     end
   end
@@ -2441,7 +2453,9 @@ function OverworldState:syncSurfingPikachu()
     return
   end
   local mon = self:partyKnows("SURF")
-  p.surfingPikachu = mon ~= nil and mon.species == "PIKACHU" or false
+  p.surfingPikachu = mon ~= nil
+    and require("src.world.Partner").is(mon.species, Game and Game.save, Game)
+    or false
 end
 
 -- _LeaveMapAnim drops the companion's sprite before the animation starts and
@@ -6703,7 +6717,7 @@ function OverworldState:drawWorld()
   -- path below on the vanilla flat/tilt draw
   local override
   if not pipelineId then
-    self.map.renderer:drawBorderFill(cam.x, bgY, vw, vh)
+    self.map.renderer:drawBorderFill(cam.x, bgY, vw, vh, self.voidFade)
     self.map.renderer:draw(cam.x, bgY, vw, vh)
     for _, nb in ipairs(self.neighbors) do
       nb.map.renderer:drawMapOnly(cam.x - nb.ox, bgY - nb.oy, vw, vh)
@@ -6816,7 +6830,7 @@ function OverworldState:drawWorld()
       -- was retired).  The ground pass was skipped on its behalf above, so
       -- draw it now and fall through to the flat path below rather than
       -- compositing an empty canvas.
-      self.map.renderer:drawBorderFill(cam.x, bgY, vw, vh)
+      self.map.renderer:drawBorderFill(cam.x, bgY, vw, vh, self.voidFade)
       self.map.renderer:draw(cam.x, bgY, vw, vh)
       for _, nb in ipairs(self.neighbors) do
         nb.map.renderer:drawMapOnly(cam.x - nb.ox, bgY - nb.oy, vw, vh)
@@ -6855,7 +6869,7 @@ function OverworldState:drawWorld()
     end
     for _, e in ipairs(self.entities) do
       if not ((self.flyAnim or self.flyArrive or self.playerHidden)
-              and e == self.player) and not self:oamCulled(e) then
+              and e == self.player) and not self:oamCulled(e, vw, vh) then
         e:draw(cam.x, cam.y)
         queueGrass(self, grass, e)
       end
@@ -6904,7 +6918,7 @@ function OverworldState:drawWorld()
     end
     for _, e in ipairs(self.entities) do
       if not ((self.flyAnim or self.flyArrive or self.playerHidden)
-              and e == self.player) and not self:oamCulled(e) then
+              and e == self.player) and not self:oamCulled(e, vw, vh) then
         items[#items + 1] = { y = e.py + 16, kind = "entity", e = e }
       end
     end

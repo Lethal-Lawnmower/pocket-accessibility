@@ -205,16 +205,21 @@ local function loadWinApi()
   function api.list(p)
     local out = {}
     local w = wide((p:gsub("/", "\\")) .. "\\*")
-    if not w then return out end
+    if not w then return out, "bad path" end
     local data = ffi.new("PP_FIND_DATA_W[1]")
     local h = C.FindFirstFileW(w, data)
-    if not validHandle(h) then return out end
+    if not validHandle(h) then return out, "cannot open" end
     repeat
       local name = narrow(data[0].name)
       if name ~= "." and name ~= ".." and name ~= "" then out[#out + 1] = name end
     until C.FindNextFileW(h, data) == 0
     C.FindClose(h)
     return out
+  end
+
+  function api.isDir(p)
+    local a = api.attrs(p)
+    return a ~= nil and a % 32 >= 16
   end
 
   winApi = api
@@ -262,7 +267,7 @@ local function loadPosixApi()
     function api.list(p)
       local out = {}
       local d = C.opendir(p)
-      if d == nil then return out end
+      if d == nil then return out, "cannot open" end
       while true do
         local ent = readdirFn(d)
         if ent == nil then break end
@@ -271,6 +276,12 @@ local function loadPosixApi()
       end
       C.closedir(d)
       return out
+    end
+    function api.isDir(p)
+      local d = C.opendir(p)
+      if d == nil then return false end
+      C.closedir(d)
+      return true
     end
   end
   posixApi = api
@@ -335,6 +346,12 @@ local function nativeList(path)
   return api.list(path)
 end
 
+local function nativeIsDir(path)
+  local api = loadWinApi() or loadPosixApi()
+  if not (api and api.isDir) then return nil end
+  return api.isDir(path)
+end
+
 local function pathExists(path)
   return nativeStat(path) ~= nil
 end
@@ -344,6 +361,12 @@ SaveData.removeNative = nativeRemove
 SaveData.statNative = nativeStat
 SaveData.mkdirNative = nativeMkdirp
 SaveData.listNative = nativeList
+SaveData.isDirNative = nativeIsDir
+SaveData.listNativeStrict = function(path)
+  local items, err = nativeList(path)
+  if items == nil or err ~= nil then return nil, err or "no directory lister" end
+  return items
+end
 
 -- an io.* filesystem exposing the love.filesystem subset the save/options
 -- round-trip needs (getInfo/read/write/remove), rooted at `dir`
@@ -395,6 +418,45 @@ local function makePortableFs(dir)
   }
 end
 
+SaveData.STORAGE_POINTER = "g1r_storage_folder.txt"
+
+function SaveData.isAndroid()
+  return type(love) == "table" and type(love.system) == "table"
+    and type(love.system.getOS) == "function" and love.system.getOS() == "Android"
+end
+
+local androidFolderCache = nil
+function SaveData.androidFolder()
+  if androidFolderCache ~= nil then return androidFolderCache or nil end
+  androidFolderCache = false
+  if not SaveData.isAndroid() then return nil end
+  local ok, body = pcall(love.filesystem.read, SaveData.STORAGE_POINTER)
+  if ok and type(body) == "string" then
+    for line in body:gmatch("[^\r\n]+") do
+      local p = line:match("^%s*(/.-)%s*$")
+      if p then
+        p = p:gsub("/+$", "")
+        if p ~= "" then androidFolderCache = p end
+        break
+      end
+    end
+  end
+  return androidFolderCache or nil
+end
+
+local function prepareAndroidFolder()
+  pcall(function()
+    local dir = SaveData.androidFolder()
+    if not dir then return end
+    nativeMkdirp(dir)
+    local marker = dir .. SEP .. PORTABLE_MARKER
+    if not pathExists(marker) then
+      local f = io.open(marker, "wb")
+      if f then f:close() end
+    end
+  end)
+end
+
 -- Every folder a player might reasonably call "the game folder", best first:
 -- the packaged-app container, the folder holding the executable, then the
 -- source itself.  Portable mode is the case where one of these holds the
@@ -410,6 +472,10 @@ function SaveData.gameFolders()
   local osName
   if type(love.system) == "table" and type(love.system.getOS) == "function" then
     osName = love.system.getOS()
+    if osName == "Android" then
+      local dir = SaveData.androidFolder()
+      return dir and { dir } or {}
+    end
     if osName ~= "Windows" and osName ~= "Linux" and osName ~= "OS X" then
       return {}
     end
@@ -493,6 +559,7 @@ local function detectPortable()
     return portableBase
   end
   portableTried = {}
+  if SaveData.isAndroid() then prepareAndroidFolder() end
   for _, base in ipairs(SaveData.gameFolders()) do
     local markerOk = false
     pcall(function()
@@ -644,8 +711,6 @@ function SaveData.defaultOptions()
     -- is kept rather than pruned, so re-enabling the mod restores the mode
     -- the player left it in.
     pipelines = {},
-    -- Native mod enablement is an installation option, not save-slot data.
-    -- Missing entries mean enabled so newly installed mods work by default.
     mods = {},
     safeMode = false,
     -- Mods the player forced past the target gate (Loader:_gateGeneration).
@@ -1081,12 +1146,6 @@ function SaveData.modScope(version)
   return nil
 end
 
--- Promote an installation that predates per-game flags.  `mods` may contain
--- manifest rows ({ id, experimental }) or bare ids.  A mod with no old entry
--- had the loader default: on, except for experimental mods.  Copy that answer
--- to every game once, preserving any per-game overlay somebody imported before
--- this feature shipped.  New installs need no rows here: an absent answer
--- still defaults to enabled for every game.
 function SaveData.migrateModEnablement(options, mods)
   if type(options) ~= "table" or options.modsByVersionMigrated then return false end
   options.mods = type(options.mods) == "table" and options.mods or {}
@@ -1132,9 +1191,6 @@ function SaveData.migrateModEnablement(options, mods)
   return true
 end
 
--- true/false as chosen for `version`, else the shared flag, else nil -- the
--- caller owns the default (the loader enables, the launcher keeps
--- experimental mods off until asked).
 function SaveData.modEnabled(options, id, version)
   local byVersion = options and options.modsByVersion
   local bucket = version and type(byVersion) == "table" and byVersion[version]

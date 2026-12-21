@@ -242,9 +242,7 @@ local function pack_to_lua(pack)
       if t.defeatTextKey then
         lines[#lines + 1] = string.format("      defeatTextKey = %s,", lua_quote(t.defeatTextKey))
       end
-      if pack.extras then
-        lines[#lines + 1] = string.format("      encounterMusic = %d,", t.encounterMusic or 0)
-      end
+      lines[#lines + 1] = string.format("      encounterMusic = %d,", t.encounterMusic or 0)
       lines[#lines + 1] = "      party = " .. party_to_lua(t.party) .. ","
       lines[#lines + 1] = "      dialogs = " .. dialogs_to_lua(t.dialogs) .. ","
       lines[#lines + 1] = "    },"
@@ -691,6 +689,7 @@ function TrainerExtract.run(rom, cache, opts)
   for gender = 0, TrainerExtract.backPicCount() - 1 do
     local rgba = bake_back_pic(rom, gender)
     if rgba then
+      require("src.import.gba.art").writePicture(cache, root .. "/back_" .. gender .. ".rgba", rgba)
       cache:write(root .. "/back_" .. gender .. ".rgba", rgba)
     end
   end
@@ -703,6 +702,7 @@ function TrainerExtract.run(rom, cache, opts)
   for picId = 0, picCount - 1 do
     local rgba = bake_front_pic(rom, picId)
     if rgba then
+      require("src.import.gba.art").writePicture(cache, root .. "/front/" .. picId .. ".rgba", rgba)
       cache:write(root .. "/front/" .. picId .. ".rgba", rgba)
       baked = baked + 1
     end

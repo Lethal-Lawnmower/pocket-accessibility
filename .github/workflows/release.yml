@@ -255,6 +255,9 @@ jobs:
         with:
           name: gen1recomp-release-love
           path: .bazinga/work
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip --no-progress -y
       - name: Prepare signing certificate
         shell: pwsh
         env:
@@ -737,11 +740,11 @@ jobs:
         if: needs.notes.result == 'success'
         run: cp dist/release-notes/release-notes.md PATCH_NOTES.md
 
-      - name: Restore pinned love-nx binaries
+      - name: Restore built love-nx runtime
         uses: actions/cache@v6
         with:
-          path: .bazinga/love-nx/11.5-nx1
-          key: love-nx-11.5-nx1-${{ hashFiles('scripts/switch/love-nx-11.5-nx1.sha256') }}
+          path: .bazinga/love-nx
+          key: love-nx-${{ hashFiles('ports/switch/love-nx/love-nx.pin', 'ports/switch/love-nx/*.patch', 'scripts/switch/fetch_love_nx.sh') }}
 
       - name: Build Switch
         run: |
@@ -749,8 +752,8 @@ jobs:
           # Hard-fail gate: Switch ships with every release (never soft-fail).
           # PR CI is path-gated (ubuntu selftest + canonical fused); release
           # always builds Switch regardless of which files changed.
-          # Needs native switch-tools (nacptool/elf2nro) and/or Docker on the
-          # Mac self-hosted runner; see docs/switch-build.md.
+          # Needs Docker on the Mac self-hosted runner, plus native
+          # switch-tools (nacptool/elf2nro) or Docker; see docs/switch-build.md.
           scripts/build_switch.sh --fetch --fused \
             --version "${{ needs.version.outputs.version }}"
 
@@ -772,6 +775,8 @@ jobs:
       OO_TAG: v0.5.4
       OO_SHA256: 3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526
       OO_PS4_TOOLCHAIN: ${{ github.workspace }}/.bazinga/openorbis/OpenOrbis/PS4Toolchain
+      LIBSSL11_DEB: libssl1.1_1.1.1f-1ubuntu2_amd64.deb
+      LIBSSL11_SHA256: 09ee28588a1fb5613ddc6c26a992d5a76931b3cf22c022930da413a5e580599e
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -809,6 +814,15 @@ jobs:
             "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/$OO_TAG/toolchain-llvm-18.tar.gz"
           echo "$OO_SHA256  $RUNNER_TEMP/oo.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/oo.tar.gz" -C .bazinga/openorbis OpenOrbis/PS4Toolchain/bin/linux
+
+      - name: Fetch pinned OpenSSL 1.1 for PkgTool
+        run: |
+          set -euo pipefail
+          deb="$RUNNER_TEMP/libssl1.1.deb"
+          curl -fL --retry 3 -o "$deb" "http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/$LIBSSL11_DEB"
+          echo "$LIBSSL11_SHA256  $deb" | sha256sum -c -
+          dpkg-deb -x "$deb" "$RUNNER_TEMP/libssl11"
+          echo "PS4_PKGTOOL_OPENSSL_LIB=$RUNNER_TEMP/libssl11/usr/lib/x86_64-linux-gnu" >> "$GITHUB_ENV"
 
       - name: Build PS4
         run: |

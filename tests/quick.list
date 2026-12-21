@@ -20,6 +20,7 @@ tests/engine/bag_item_box_bug1521.lua
 tests/engine/bag_split_stack_bug2671.lua
 tests/engine/bag_use_toss_hollow_cursor_2063.lua
 tests/engine/ball_toss_sound_sync_bug2611.lua
+tests/engine/baserom_scan_test.lua
 tests/engine/battle_ai_item_messages_2589.lua
 tests/engine/battle_ai_item_sfx_bug2541.lua
 tests/engine/battle_already_out_bug1953.lua
@@ -80,6 +81,7 @@ tests/engine/crystal_buena_cache_2639.lua
 tests/engine/crystal_credits_bug1967.lua
 tests/engine/crystal_map_name_sign_bug1943.lua
 tests/engine/crystal_map_name_sign_speed_bug1994.lua
+tests/engine/crystal_map_name_sign_ttf.lua
 tests/engine/crystal_phone_rematch_landmark_bug2832.lua
 tests/engine/dark_cave_battle_balls_bug2562.lua
 tests/engine/dataset_views_lazy_validation.lua
@@ -113,6 +115,7 @@ tests/engine/falling_objects_delta_bug2428.lua
 tests/engine/fanfare_music_hold.lua
 tests/engine/fast_forward_rate_bug2471.lua
 tests/engine/field_move_submenu_bug2273.lua
+tests/engine/file_browser_desktop_test.lua
 tests/engine/firered_house_wall_warp_bug2297.lua
 tests/engine/fishing_cast_timing_bug2064.lua
 tests/engine/fixed_damage_immunity_bug616.lua
@@ -122,6 +125,7 @@ tests/engine/fly_map_arrows_bug1892.lua
 tests/engine/formulas.lua
 tests/engine/frame_cap_display.lua
 tests/engine/frame_cap_legacy_loop_2106.lua
+tests/engine/g1r_folder_move_test.lua
 tests/engine/game3_anim_pack_lazy_3116.lua
 tests/engine/game3_avatar_restore_2759_2761.lua
 tests/engine/game3_bag_select_icon_2892.lua
@@ -293,6 +297,7 @@ tests/engine/gen2_bike_warp_music_bug2286.lua
 tests/engine/gen2_body_slam_bounce_bug2102.lua
 tests/engine/gen2_boulder_side_wall_bug1936.lua
 tests/engine/gen2_bump_walk_in_place_bug1978.lua
+tests/engine/gen2_cache_contract_test.lua
 tests/engine/gen2_card_flip_layout_3042.lua
 tests/engine/gen2_caught_ball_palette_bug1896.lua
 tests/engine/gen2_caught_data_stamp_bug1886.lua
@@ -684,6 +689,7 @@ tests/engine/residual_psn_seed_order_bug2542.lua
 tests/engine/restore_standing_trigger_bug1547.lua
 tests/engine/resume_boot_music_no_fade.lua
 tests/engine/rom_cache_contract_test.lua
+tests/engine/rom_detect_test.lua
 tests/engine/rom_importer_nx_flags_test.lua
 tests/engine/rom_importer_source_tree_test.lua
 tests/engine/rom_pick_error_bug442.lua
@@ -840,6 +846,7 @@ tests/engine/yellow_advanced_palette_bug1639.lua
 tests/engine/yellow_gifts_gotmon_2159.lua
 tests/engine/yellow_jessie_james_obp_bug3071.lua
 tests/engine/yellow_oak_back_pikapic.lua
+tests/engine/yellow_partner_species_hook.lua
 tests/engine/yellow_viridian_old_man_bug2122.lua
 tests/engine/zero_damage_miss_ruleset_bug2153.lua
 tests/fixture_data/text.lua
@@ -853,6 +860,7 @@ tests/game3_battle_evolution_rename_test.lua
 tests/game3_battle_pokeflute_test.lua
 tests/game3_battle_rendering_test.lua
 tests/game3_battle_shiny_test.lua
+tests/game3_battle_transition_row0_view_3200_test.lua
 tests/game3_battle_transition_test.lua
 tests/game3_battle_translated_text_test.lua
 tests/game3_battle_yesno_frame_test.lua
@@ -1059,3 +1067,14 @@ tests/engine/gen3_launcher_export_ability_f9.lua
 tests/engine/options_controls_caption_f3.lua
 tests/engine/shaderfx_docked_ui_grid_phase.lua
 tests/game3_swap_line_f7_test.lua
+tests/emerald_link_loopback_test.lua
+tests/engine/gen3_animated_pokemon_sprite_3154.lua
+tests/game3_battle_switch_and_faint_test.lua
+tests/game3_field_actor_lifetime_3160_test.lua
+tests/game3_live_se_pan_3156_test.lua
+tests/game3_rare_candy_stat_growth_3162_test.lua
+tests/game3_runtime_input_order_test.lua
+tests/game3_rusturf_rock_smash_test.lua
+tests/game3_substitute_secondary_3169_test.lua
+tests/game3_trainer_party_item_test.lua
+tests/gen2_map_callbacks_test.lua

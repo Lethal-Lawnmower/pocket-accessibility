@@ -21,6 +21,7 @@
 -- Spec: docs/modding.md (rendering pipelines)
 
 local Data = require("src.core.Data")
+local Fence = require("src.render.GraphicsFence")
 local Logger = require("src.core.Logger")
 local Runtime = require("src.mods.Runtime")
 local Zoom = require("src.render.Zoom")
@@ -142,17 +143,11 @@ local function isCanvas(v)
   return false
 end
 
--- Dispatch a mod render callback with its GPU state fenced off: push("all")
--- before and pop() after, so a callback that returns cleanly but leaves a
--- shader bound, the canvas redirected, or blend/colour changed cannot corrupt
--- the engine composite that follows.  guard() catches a callback that throws;
--- this catches one that dirties state.  A pipeline already retired skips the
--- push/pop entirely, so the stack stays balanced.
 local function guardRender(id, fn, ...)
   if broken[id] then return nil end
-  love.graphics.push("all")
+  local depth, canvas = Fence.enter()
   local out = guard(id, fn, ...)
-  love.graphics.pop()
+  Fence.leave(depth, canvas)
   return out
 end
 
@@ -259,10 +254,12 @@ end
 function Pipelines.cycle(id, dir)
   local max = Pipelines.maxLevel(id)
   if max < 1 then return 0 end
-  local span = max + 1
-  local target = (Pipelines.level(id) + (dir or 1)) % span
+  local def = Pipelines.get(id)
+  local low = def and floorLevel(def) or 0
+  local span = max - low + 1
+  local target = (Pipelines.level(id) - low + (dir or 1)) % span
   if target < 0 then target = target + span end
-  return Pipelines.setLevel(id, target)
+  return Pipelines.setLevel(id, target + low)
 end
 
 -- Turning a world pipeline on must switch tilt off in the save too, not
