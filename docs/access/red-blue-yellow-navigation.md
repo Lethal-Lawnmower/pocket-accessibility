@@ -145,3 +145,20 @@ Whole run on the final merged code, Red's own dump, 2026-11-04: 1655 of 1679 wal
 
 A wild battle on the way to the water left "Could not use Surf" on the second ask (FireRed `gen3_nav_gaps`, one run in the rerun):
 a battle now clears that memory. Waterfall part then passed 6 of 6.
+
+## By hand, by auto-walk and by ear (2026-12-21, decision 81)
+
+How spoken directions lead through puzzles is in `navigation.md`. Run in game by script, silent, off-screen; nothing heard, no owner test.
+`drivers/manual_gen1.lua`, 30 cases on the puzzle floors, the test player pressing only what K says:
+Red 25, Blue 25, Yellow 24.
+
+- Not reached, with the words said: Cinnabar Gym's Blaine, "Behind doors the quiz machines open" (the quiz
+  is the player's); Pokémon Tower 6F to 7F, "Blocked by Rare Candy" (the ball lies in the only way: pick it up).
+- Seafoam B1F, B2F and B3F by the list's push hints: the hole's boulder comes from the floor above, and
+  the test starts each floor on its own. The hints say "no safe boulder route from current positions".
+- Yellow's Cerulean Cave says "Cannot reach yet" when it is asked after the Cut case in one run, and
+  auto-walk says "No route" in the same place; run alone both arrive. Something the test leaves behind (it
+  teleports between cases), not found.
+- Fixed in this pass: Saffron Gym's pads and Silph Co.'s Card Key by hand (a pad underfoot says "Step off and
+  back on to go to ..."); the step onto a floor switch plays the switch sound.
+

@@ -247,6 +247,20 @@ player or the floor without either. Each is watched per frame while directions r
   another floor it had no bridges, so directions to Clair ended on 2F. `Navigation:rememberBlocks` keeps the
   floor as the player last saw it and `regionalMap` plans with that. Test passed only; not yet run in game.
 
+- A battle on the way to a floor switch (it made the game busy, as a press does): the press is counted only
+  when the player stands on the switch or the floor changed (Trick House Puzzle 2 in Ruby and Sapphire ended
+  one step short with "No switch on this floor opens the way").
+- A journey whose target can be walked to on this floor as it stands takes that as its last leg. The planner
+  does not see what the switches have turned and sent the player back through the pad they had come out of.
+- "Exit water up" after a count in the same direction, and the step after it, share the direction-only key
+  and were not said (Victory Road in the Hoenn games fell silent on the water).
+- Gen 3 route policy: going back into the water is a field move (policy 2) even while surfing. A player on the
+  water was given a long way round where the shore's answer used the waterfall beside them, and the two
+  answers sent them in and out of the water for ever (Victory Road B2F). Gen 2's planner treats water the same
+  way as before; no case was seen there.
+- A door someone stands in front of says "Blocked by" and who (Abandoned Ship: a trainer who walked up for
+  the battle and stays there; leaving by the other door and coming back resets them, as in the game).
+
 **By ear.** `ear_cues.lua` lists what the sonar and tile reader give on each puzzle floor. Found by it:
 Hoenn's floor switches (Mauville, Mossdeep, the Trick House) are a script on a cell, not a tile, so they
 sounded and read as plain floor; `gen3/TerrainSemantics.lua` now names them "floor switch" with the switch
@@ -267,6 +281,8 @@ what the words say (one step per press, one push per push, A when told), with `m
 `manual_gen2.lua` and `manual_gen3.lua` running it over the puzzle floors, and by following the list's
 "next push" hints on hole and switch floors. `ear_cues.lua` lists what the sonar and footsteps play on the
 same floors. Results are in `status.md` and the games' navigation files. Level: run in game, silent; not heard.
+The Gen 3 runs use a repel (no wild battles) and skip Trick House Puzzle 5, whose quiz the test player does
+not answer. A run needs `FROM=<map id>` to start part way; `MAPDONE` lines carry running totals.
 
 ## Hard-places sweep (`tests/access/drivers/hard_places_sweep.lua`)
 

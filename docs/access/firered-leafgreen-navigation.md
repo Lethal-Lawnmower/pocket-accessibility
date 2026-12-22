@@ -410,6 +410,24 @@ Run in game by driver, silent; not heard.
   the Pokémon Center the player woke in. Source read only: the walkthrough's "still walking after a whiteout" turned
   out to be the test player not pressing A, so the old behaviour was never seen to go wrong in a game.
 
+## By hand, by auto-walk and by ear (2026-12-21, decision 81)
+
+How spoken directions lead through puzzles is in `navigation.md`. Run in game by script, silent, off-screen; nothing heard, no owner test.
+`drivers/manual_gen3.lua` on 150 puzzle maps, up to four ways out and one person per map, first by hand
+(the test player presses only what K says) and, where that fails, by auto-walk from the same start:
+FireRed 310 of 339 by hand, LeafGreen 310 of 339.
+
+- By auto-walk only, 1: Victory Road 2F's Cooltrainer in the whole run (the old boulder detour led up a
+  ladder); the map run alone is 5 of 5 by hand. Not explained.
+- Neither, 28, each with its words: Rock Tunnel 9 ("Too dark. Use Flash": the test does not set FireRed's
+  Flash), Silph Co. 9 ("Needs Card Key", none in the test), Seafoam 4 ("push the boulders down the holes on
+  each floor first") and B4F's Articuno, Icefall Cave 2 ("Needs Waterfall"), Rocket Hideout B4F ("Needs Lift
+  Key"), Mt. Moon B2F ("Blocked by Rocket"), Cinnabar Gym ("Behind doors the quiz machines open").
+- Fixed in this pass: Pokémon Mansion by hand through a switch on another floor, Mt. Ember's boulders,
+  Saffron Gym's pads, a trainer who walks up (S.S. Anne), Cerulean Cave 1F's shore with an item ball on it.
+- Icefall Cave's entrance by hand says "Use Waterfall facing up" on the way although the party cannot; auto
+  says "Needs Waterfall" at once. Left as it is.
+
 ## Known gaps
 
 - (Solved 2026-12-21, see "Third generation sweep" above.) Victory Road 2F to Route 23 from 2F's 34,9: the journey past boulders went into 3F and ended there with "No route" (fourth pass; from 36,17 it arrived).

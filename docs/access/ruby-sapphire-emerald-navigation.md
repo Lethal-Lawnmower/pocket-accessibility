@@ -386,6 +386,27 @@ because the game's tide follows the clock (`UpdateShoalTideFlag`); low tide arri
   Mauville's key, Sky Pillar on foot). Part H rerun at low tide: 23 arrived, the same 4 failed, and the Shoal Cave
   Ice Room arrived.
 
+## By hand, by auto-walk and by ear (2026-12-21, decision 81)
+
+How spoken directions lead through puzzles is in `navigation.md`. Run in game by script, silent, off-screen; nothing heard, no owner test.
+`drivers/manual_gen3.lua` on the puzzle maps (Emerald 135, Ruby and Sapphire 122), by hand first and by
+auto-walk where that fails: Emerald 221 of 265 by hand, Ruby 197 of 243, Sapphire 197 of 243. Those whole
+runs were made before the last fixes; the maps those fixes touch were run again after them: Victory Road
+and Trick House Puzzle 2 in Ruby 15 of 15, Victory Road in Sapphire 14 of 14, Mossdeep Gym in Emerald 5 of 5.
+
+- By auto-walk only after that: the Cycling Road gates (no bike in the test: both walks end on the same
+  cell, and the game's "come back with a BIKE" comes each time) and Abandoned Ship Rooms2 1F in Emerald
+  ("Blocked by Hiker": the directions' way crosses two trainers' sight and one stays in front of the door;
+  auto-walk's way does not).
+- Neither (Emerald 37, Ruby and Sapphire 39), each with its words. Emerald's: someone in the way 9, braille
+  chambers 6, bikes 6, another part of the route 4, room keys 2, the tide 2, "Cannot reach yet" 3 (Petalburg
+  Gym's rooms, Sootopolis Gym B1F, Seafloor Cavern Room 9), and 5 where the same words came again and again:
+  the Cycling Road gates 2, Trick House End (the Trick Master speaks each time), Route 120 ("15 right", the
+  hidden Kecleon) and Route 110 ("Use Surf" then "Exit water", in that whole run only: the water rule fixed
+  after it was not run there again).
+- Not walked: Trick House Puzzle 5 (a quiz the test player does not answer).
+- By ear: floor switches now sound and read as "floor switch" (they were plain floor).
+
 ## Known gaps
 
 - **Story doors and guards (decision 65, 2026-11-09).** When no route exists, the route is planned again with people set aside; the first one on it is named: "Blocked by Team Aqua Grunt" (Emerald's Aqua Hideout and Seafloor Cavern entrance; Ruby's Aqua Hideout says Team Magma Grunt, the sheet the game draws there), or "Blocked by someone further on" when the person is on a later map (`Navigation:routeNeeds`, and in `regionalNextLeg` for Area targets). New Mauville's door says "New Mauville's door is locked: needs the Basement Key", or with the key "walk up to it and the Basement Key opens it" (`STORY_DOORS`, read from `VAR_NEW_MAUVILLE_STATE` and the bag; its script opens the door when the player steps in front of it with the key). Run in game by `rse_story` H on Emerald and Ruby, silent. Ruby's Magma Hideout 1F says "Blocked by Trainer": its grunts' sheet comes from a variable the harness's teleport never set (the player's sheet, number 0), so in play it should name the grunt; not checked. Sootopolis Gym's door still says "No route". Reach counts all of them as terrain.

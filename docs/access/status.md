@@ -352,6 +352,23 @@ screen reader. The Windows programs share the edited sources: they compile, but 
 
 ## Navigation
 
+- **By hand, by auto-walk and by ear, all eleven games (decision 81, 2026-12-21):** on branch `upstream-v0.4.20`,
+  committed locally, not merged, not pushed. Spoken directions (K) now lead through what auto-walk solves:
+  boulders, switches (also on another floor), hidden switches, thin ice, spinning gates, pads, and journeys
+  inside one map; and they no longer fall silent after a push, a pad, a battle or on the water
+  (`navigation.md`, "Spoken directions through puzzles"). By ear: Hoenn's floor switches sounded as plain
+  floor and now have the switch sound and name; the step onto any floor switch plays it.
+  Test player pressing only what K says, silent, off-screen: Red 25 of 30, Blue 25, Yellow 24; Gold 28 of 33,
+  Silver 28, Crystal 27 of 32; FireRed 310 of 339, LeafGreen 310; Emerald 221 of 265, Ruby 197 of 243,
+  Sapphire 197 (the Hoenn runs before the last fixes; the fixed maps passed when run again). Nearly every miss
+  is one both walks share and say why (a key, a bike, Flash, a quiz, someone in the way). What is left is in
+  each game's navigation file. Unit tests pass (gen1_nav 21, gen2_nav 159, gen3_nav 261, auto_walk 64).
+  **Level: run in game by script; nothing heard.** Next: the owner's ear on the new wording and the switch
+  sound, then merge. Open: Abandoned Ship Rooms2 by hand (a trainer ends in front of the door), Victory Road
+  2F in FireRed in a whole run, Gen 2's four places where neither walk says what is missing, Gen 2's planner
+  not given the water rule Gen 3 got, Trick House Puzzle 5 not walked, and four old test files in
+  `tests/access/nav/` with checks that fail the same way before and after this work (not looked into).
+
 - **Parity across games (decision 43, 2026-11-03):** merged to `main` on 2026-11-04 at the owner's request ("Yes, merge it"), pushed the same day ("push it"). By script only; not heard, no
   owner test. Results: `red-blue-yellow-navigation.md`, `firered-leafgreen-navigation.md`, `gold-silver-crystal-navigation.md`.
   Open: `gen3_story` part B stops at its limit in Celadon Gym on a level-up stat screen in the harness's battle, so Erika, Misty and Brock

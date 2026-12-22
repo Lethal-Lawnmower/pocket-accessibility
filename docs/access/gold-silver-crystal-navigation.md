@@ -318,3 +318,18 @@ failures, FireRed `gen3_nav`, `gen3_nav_gaps` and `gen3_surge` no failures; `gen
 Shared files touched: `nav/AutoWalk.lua` (same-map legs, edge direction, starting on the warp, the step-off fix, a
 step off never lands on another warp, planning around a blocker), `nav/SwitchWalk.lua` (least-flipped first; Gen 3 uses it too). Not touched:
 `Navigation.lua`, `WorldSnapshot.lua`.
+
+## By hand, by auto-walk and by ear (2026-12-21, decision 81)
+
+How spoken directions lead through puzzles is in `navigation.md`. Run in game by script, silent, off-screen; nothing heard, no owner test.
+`drivers/manual_gen2.lua`, the test player pressing only what K says: Gold 28 of 33, Silver 28 of 33,
+Crystal 27 of 32.
+
+- Blackthorn Gym: on 1F before the boulders are down, "The way opens when the boulders on Blackthorn Gym 2F
+  are pushed down their holes"; after they are, directions reach Clair (41 steps, Gold). 1F's lava bridges
+  are drawn only while the player is on 1F, so the floor is remembered as last seen (`rememberBlocks`).
+- Neither walk has a route, and neither says what is missing: Burned Tower B1F's beasts, Slowpoke Well B2F,
+  Ilex Forest's gate and Dark Cave's Route 46 side ("Cannot reach yet", "No route to ... from here"). The
+  test's set-up was not checked against what those places need; not examined further.
+- Dragon's Den needs Whirlpool, which the test party lacks.
+
