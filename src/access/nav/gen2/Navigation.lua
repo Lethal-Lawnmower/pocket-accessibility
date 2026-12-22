@@ -683,6 +683,7 @@ function Navigation:processWorldEvents(_state)
     transient = not self:isActionableWorld(),
   })
   if not self.pendingMapEvent then self:announceLandmarkSign(self:worldState()) end
+  self:rememberBlocks()
   return result
 end
 
@@ -1070,15 +1071,58 @@ local function indexesCurrentWarps(map, def)
   return true
 end
 
+-- A floor the game redraws each time it is entered (MAPCALLBACK_TILES: Blackthorn Gym
+-- 1F's lava, bridged by the boulders pushed down from 2F).  The game writes the changes
+-- into the map's blocks on entry and takes them out again on leaving, so a journey
+-- planned from another floor saw the floor with nothing bridged, and directions to
+-- Clair ended on 2F with "Cannot calculate a complete route yet".  The blocks are
+-- remembered as the player last saw them and laid over the floor when it is planned
+-- from elsewhere (decision 81).  What changed since the last visit is not known.
+local function hasTileCallback(def)
+  for _, callback in ipairs(type(def) == "table" and def.callbacks or {}) do
+    if callback.callback == "MAPCALLBACK_TILES" then return true end
+  end
+  return false
+end
+
+function Navigation:rememberBlocks()
+  local native = self.game and self.game.world
+  local map = native and native.map
+  local def = map and map.def
+  if not hasTileCallback(def) or type(def.blocks) ~= "table" then return end
+  local parts, now = {}, {}
+  for index in pairs(native.blockEdits and native.blockEdits[map.id] or {}) do
+    now[index] = def.blocks[index]
+    parts[#parts + 1] = index .. "=" .. tostring(def.blocks[index])
+  end
+  table.sort(parts)
+  local key = table.concat(parts, ",")
+  self.seenBlocks = self.seenBlocks or {}
+  local seen = self.seenBlocks[map.id]
+  if seen and seen.key == key then return end
+  self.seenBlocks[map.id] = { key = key, blocks = now }
+end
+
 function Navigation:regionalMap(def)
   if not def then return nil end
   self.regionalMapCache = self.regionalMapCache or setmetatable({}, { __mode = "k" })
+  local live = self.game and self.game.world and self.game.world.map
+  local seen = self.seenBlocks and self.seenBlocks[def.id]
+  -- (on the floor itself the game's own blocks are the truth)
+  local overlay = seen and seen.key ~= "" and not (live and live.def == def) and seen.key or nil
   local cached = self.regionalMapCache[def]
   if cached == false then return nil end
-  if cached and indexesCurrentWarps(cached, def) then return cached end
+  if cached and cached.accessOverlay == overlay and indexesCurrentWarps(cached, def) then return cached end
   local tileset = self:regionalTilesetFor(def)
   local ok, map = false, nil
   if tileset then ok, map = pcall(Gen2Map.new, def, tileset) end
+  if ok and map and overlay then
+    local blocks = {}
+    for index, block in ipairs(def.blocks) do blocks[index] = block end
+    for index, block in pairs(seen.blocks) do blocks[index] = block end
+    map.blocks = blocks
+  end
+  if ok and map then map.accessOverlay = overlay end
   self.regionalMapCache[def] = ok and map or false
   return ok and map or nil
 end
