@@ -22,6 +22,13 @@ How the accessibility layer speaks. Prism is the only speech path
   screen reader, for scripted runs while someone is at the computer.
 - `POKEPORT_ACCESS=0` skips the whole layer (plain upstream), to tell our
   bugs from upstream's.
+- **A silent run never opens Prism (2026-12-21).** Until then silent mode muted only the text: Prism was still
+  loaded and every `Speech.stop()` still reached the screen reader (on Linux, Prism's Orca backend sends "stop
+  speaking" over D-Bus). Scripted test games running in the background therefore cut off the speech of the person
+  using the computer; another session saw 51 such calls in 9 seconds from one test game. Silent mode now uses a
+  backend that does nothing (`Speech.start`), named "silent" in the log. Checked on Linux with one silent test game
+  running: `dbus-monitor` on the session bus showed no `ExecuteCommand` call to Orca, and the game's process had no
+  Prism library mapped. To check again: `dbus-monitor --session` while a test runs, and look for `ExecuteCommand`.
 - If Prism cannot load, `Speech.say` returns false and the game runs silent.
   The reason is logged and kept in `Speech.status()`. There is no fallback to
   another speech library.

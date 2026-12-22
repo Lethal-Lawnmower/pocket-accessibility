@@ -29,6 +29,18 @@ function Speech.start(opts)
   if backend then return true end
   if opts.backend then
     backend = opts.backend
+  elseif silent then
+    -- A silent run never opens Prism.  Muting only the text still let every "stop
+    -- speaking" through to the screen reader (Prism's Orca backend sends it over D-Bus),
+    -- so scripted test games cut off the speech of whoever was using the computer
+    -- (2026-12-21).  The trace and the last-text record work as before.
+    backend = {
+      name = "silent",
+      say = function() return true end,
+      stop = function() return true end,
+      close = function() return true end,
+      supports = function() return false end,
+    }
   else
     local PrismBackend = require("src.access.speech.PrismBackend")
     local opened, err = PrismBackend.open(opts)
