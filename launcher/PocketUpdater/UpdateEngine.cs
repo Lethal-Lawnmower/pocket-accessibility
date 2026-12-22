@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using PocketLauncher;
 
 namespace PocketUpdater;
 
@@ -27,14 +28,14 @@ internal static partial class UpdateEngine
     private const string VersionFile = "version.txt";
     private const string IncomingFolder = "update-incoming";
     private const string RetiredFolder = "update-old";
-    private const string UpdaterFile = "PocketUpdater.exe";
+    private static readonly string UpdaterFile = Platform.Program("PocketUpdater");
     private const long MaxDownloadBytes = 1024L * 1024 * 1024;
     private const long MaxUnpackedBytes = 2L * 1024 * 1024 * 1024;
     private const int DownloadEndsAt = 70, UnpackEndsAt = 95, InstallAt = 97;
 
     // What makes a folder a Pocket Accessibility package, in a download and when installed.
     private static readonly string[] RequiredFiles =
-        ["PocketLauncher.exe", "PocketUpdater.exe", VersionFile, "game/main.lua", "game/pocket-access-package.txt", "love/love.exe"];
+        [Platform.Program("PocketLauncher"), UpdaterFile, VersionFile, "game/main.lua", "game/pocket-access-package.txt", Platform.PackagedLove];
 
     private static readonly HttpClient Http = CreateHttpClient();
 
@@ -46,7 +47,12 @@ internal static partial class UpdateEngine
     }
 
     [GeneratedRegex(@"^PocketAccessibility-.+-windows-x64\.zip$", RegexOptions.IgnoreCase)]
-    private static partial Regex ZipName();
+    private static partial Regex WindowsZipName();
+
+    [GeneratedRegex(@"^PocketAccessibility-.+-linux-x64\.zip$", RegexOptions.IgnoreCase)]
+    private static partial Regex LinuxZipName();
+
+    private static Regex ZipName() => Platform.IsWindows ? WindowsZipName() : LinuxZipName();
 
     [GeneratedRegex(@"^[0-9a-f]{64}$")]
     private static partial Regex Sha256Text();
@@ -103,7 +109,7 @@ internal static partial class UpdateEngine
         Version version = ParseVersion(tag) ?? throw new UpdateException($"The release's version, {tag}, could not be read.");
         JsonNode? asset = root["assets"]?.AsArray().FirstOrDefault(item =>
             item?["name"]?.GetValue<string>() is string name && ZipName().IsMatch(name));
-        if (asset == null) throw new UpdateException($"Release {tag} has no Windows download.");
+        if (asset == null) throw new UpdateException($"Release {tag} has no {(Platform.IsWindows ? "Windows" : "Linux")} download.");
         string url = asset["browser_download_url"]?.GetValue<string>() ?? "";
         const string Allowed = "https://github.com/Lethal-Lawnmower/pocket-accessibility/releases/download/";
         if (!url.StartsWith(Allowed, StringComparison.Ordinal) || !Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
@@ -246,6 +252,7 @@ internal static partial class UpdateEngine
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             using Stream input = entry.Open();
             using FileStream output = File.Create(target);
+            KeepRunnable(entry, target);
             int read;
             while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
             {
@@ -262,6 +269,14 @@ internal static partial class UpdateEngine
         // the package's one top folder, or the zip's root
         string[] folders = Directory.GetDirectories(destination);
         return File.Exists(Path.Combine(destination, VersionFile)) || folders.Length != 1 ? destination : folders[0];
+    }
+
+    /// <summary>Linux only runs a file marked as a program, and the zip says which are.</summary>
+    private static void KeepRunnable(ZipArchiveEntry entry, string target)
+    {
+        const UnixFileMode Run = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        if (OperatingSystem.IsWindows() || ((UnixFileMode)(entry.ExternalAttributes >> 16) & Run) == 0) return;
+        File.SetUnixFileMode(target, File.GetUnixFileMode(target) | Run);
     }
 
     /// <summary>

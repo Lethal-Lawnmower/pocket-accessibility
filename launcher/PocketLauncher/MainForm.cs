@@ -307,7 +307,7 @@ internal sealed class MainForm : Form
         {
             string missing = paths.GameDir == null
                 ? "The game folder was not found. Start the launcher from inside the Pocket Accessibility folder, or set POCKET_GAME_DIR."
-                : "LÖVE 11.5 was not found. Install it from love2d.org, or set POCKET_LOVE to love.exe.";
+                : "LÖVE 11.5 was not found. Install it from love2d.org, or set POCKET_LOVE to its program.";
             status.Text = missing;
             playButton.Enabled = editButton.Enabled = modsButton.Enabled = importButton.Enabled = false;
             ShowMessage(missing, MessageBoxIcon.Error);
@@ -317,7 +317,7 @@ internal sealed class MainForm : Form
         await RefreshGamesAsync();
         if (!paths.HasPrism)
         {
-            ShowMessage("The speech library was not found (prism.dll, normally local-deps\\prism in the game folder). " +
+            ShowMessage($"The speech library was not found ({Platform.PrismFile}, normally {Path.Combine("local-deps", "prism")} in the game folder). " +
                         "The games will start, but nothing will be spoken until Prism is installed.",
                         MessageBoxIcon.Warning);
         }
@@ -350,7 +350,7 @@ internal sealed class MainForm : Form
         gamesList.Focus();
     }
 
-    private static string UpdaterPath => Path.Combine(AppContext.BaseDirectory, "PocketUpdater.exe");
+    private static string UpdaterPath => Path.Combine(AppContext.BaseDirectory, Platform.Program("PocketUpdater"));
 
     /// <summary>Hands over to the updater, which has to replace this program, and reopens it after.</summary>
     private void OpenUpdater()

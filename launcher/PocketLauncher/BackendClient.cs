@@ -21,17 +21,13 @@ internal sealed class BackendClient(GamePaths paths, string? backendDir, string 
     private Task tail = Task.CompletedTask;
     private int nextId;
 
-    /// <summary>The console build of LÖVE, whose standard streams work when redirected.</summary>
-    private static string ConsoleLove(string loveExe) =>
-        Path.Combine(Path.GetDirectoryName(loveExe) ?? "", "lovec.exe");
-
     public async Task StartAsync()
     {
         if (paths.LoveExe == null || paths.GameDir == null || backendDir == null)
         {
             throw new InvalidOperationException($"The {displayName}'s files were not found.");
         }
-        string love = ConsoleLove(paths.LoveExe);
+        string love = Platform.ConsoleLove(paths.LoveExe);
         if (!File.Exists(love)) throw new InvalidOperationException($"{love} was not found.");
         var info = new ProcessStartInfo(love)
         {

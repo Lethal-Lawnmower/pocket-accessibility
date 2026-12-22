@@ -90,6 +90,32 @@ function PrismBackend.candidates(env, dirs, osName)
   return list
 end
 
+-- Prism's Linux build needs three C++ libraries that not every system has, a Steam Deck
+-- among them.  The packaged folder brings them in linux-libs beside Prism; a library
+-- already loaded answers for the one Prism asks for.  In the order they need each other.
+local LINUX_LIBS = { "libsigc-3.0.so.0", "libglibmm-2.68.so.1", "libgiomm-2.68.so.1" }
+local linuxLibs = {} -- held, so they stay loaded
+
+function PrismBackend.linuxLibraries(prismPath)
+  local dir = prismPath:match("^(.*)/[^/]*$")
+  local list = {}
+  for i, name in ipairs(LINUX_LIBS) do list[i] = dir and (dir .. "/linux-libs/" .. name) or nil end
+  return list
+end
+
+-- The system's own libraries are used when it has them.
+local function loadLibrary(path, osName, load)
+  local ok, loaded = pcall(load, path)
+  if ok or osName ~= "Linux" then return ok, loaded end
+  for _, needed in ipairs(PrismBackend.linuxLibraries(path)) do
+    local found, lib = pcall(load, needed, true)
+    if not found then return false, loaded end
+    linuxLibs[#linuxLibs + 1] = lib
+  end
+  return pcall(load, path)
+end
+PrismBackend._loadLibrary = loadLibrary -- for the test
+
 local function loveDirectories()
   local dirs = {}
   if love and love.filesystem then
@@ -125,11 +151,11 @@ function PrismBackend.open(opts)
     declared = true
   end
 
-  local paths = PrismBackend.candidates(opts.env or os.getenv,
-    opts.dirs or loveDirectories(), opts.os or systemName())
+  local osName = opts.os or systemName()
+  local paths = PrismBackend.candidates(opts.env or os.getenv, opts.dirs or loveDirectories(), osName)
   local lib, tried = nil, {}
   for _, path in ipairs(paths) do
-    local ok, loaded = pcall(ffi.load, path)
+    local ok, loaded = loadLibrary(path, osName, ffi.load)
     if ok then lib = loaded break end
     tried[#tried + 1] = path
   end

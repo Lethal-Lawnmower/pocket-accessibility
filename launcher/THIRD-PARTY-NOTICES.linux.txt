@@ -1,0 +1,54 @@
+Third-party notices for Pocket Accessibility's packaged Linux folder
+
+Each license text named here is in the licenses folder of the package.
+
+Pokemon Gen 1 Recompilation Project
+  Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC
+  (https://github.com/bryanthaboi/gen1recomp). GNU GPL version 3 with Section 7 terms.
+  Text: Pocket-Accessibility-LICENSE.txt. Its proprietary launcher (Term 2) is not included.
+
+LÖVE 11.5 (folder love)
+  love2d.org's x86_64 AppImage, unpacked and otherwise unmodified. zlib license; the libraries it
+  ships are covered in the same file. Source: https://love2d.org. Text: LOVE-license.txt.
+
+Prism 0.18.3 (game/local-deps/prism/libprism.so)
+  Unmodified release build. Mozilla Public License 2.0. Source: https://github.com/ethindp/prism.
+  Components and their licenses: Prism/NOTICE and the folder Prism/LICENSES.
+
+glibmm and giomm 2.78.1 (game/local-deps/prism/linux-libs/libglibmm-2.68.so.1, libgiomm-2.68.so.1)
+libsigc++ 3.4.0 (game/local-deps/prism/linux-libs/libsigc-3.0.so.0)
+  Prism needs these; they are used only where the system has none. Debian's unmodified builds, from
+  libglibmm-2.68-1t64 2.78.1-2.2 and libsigc++-3.0-0 3.4.0-1. GNU LGPL, version 2.1 or later, and
+  for parts of libsigc++ version 3 or later. You may replace them with your own builds.
+  Source: https://snapshot.debian.org/package/glibmm2.68/2.78.1-2.2/ and
+  https://snapshot.debian.org/package/libsigc%2B%2B-3.0/3.4.0-1/.
+  Texts: LGPL-2.1.txt, LGPL-3.0.txt. Copyright: glibmm-copyright.txt, libsigc++-copyright.txt.
+
+GtkSharp 3.24.24.95 (inside PocketLauncher and PocketUpdater)
+  With its AtkSharp, CairoSharp, GdkSharp, GioSharp, GLibSharp and PangoSharp libraries, unmodified.
+  GNU Library GPL version 2. Source: https://github.com/GtkSharp/GtkSharp. Text: LGPL-2.0.txt.
+  To use another build of it, change its version in game/launcher/LinuxForms/LinuxForms.csproj and
+  build the programs again. GTK itself is the system's and is not in this package.
+
+Plain Pixel Font (assets/fonts/plainpixel)
+  "Plain Pixel Font" by Douglas Vautour (Burpy Fresh), https://burpyfresh.itch.io.
+  Version 0.009, unmodified. CC-BY 4.0. Text: CC-BY-4.0.txt. Notice: asset-notices.
+
+libretro common-overlays (assets/skins/tv_crt, gb_anim, gba_purple)
+  From https://github.com/libretro/common-overlays. CC-BY 4.0. Text: CC-BY-4.0.txt.
+  The notices in asset-notices say what was changed, if anything.
+
+Free Controller & Keyboard Prompts (assets/touch)
+  By Nicolae Berbece / Those Awesome Guys, https://thoseawesomeguys.com/prompts/.
+  Public domain under CC0. Text: CC0-1.0.txt. Notice: asset-notices.
+
+Lucide (assets/game3/lock.svg, lock8.png)
+  The lock icon, https://github.com/lucide-icons/lucide. ISC license. Text: Lucide-LICENSE.txt.
+  Notice: asset-notices.
+
+AnimaEngine (src/import/gen5)
+  Copyright (c) 2026 AnimaEngine contributors. MIT license. Text: AnimaEngine-LICENSE.txt.
+
+.NET (inside PocketLauncher and PocketUpdater, only in a self-contained build)
+  Copyright (c) .NET Foundation and Contributors. MIT license, as published with the runtime
+  packs the build uses. Texts: dotNET-LICENSE.txt and dotNET-THIRD-PARTY-NOTICES.txt.

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows.Forms.Automation;
+using PocketLauncher;
 
 namespace PocketUpdater;
 
@@ -186,7 +187,7 @@ internal sealed class UpdaterForm : Form
 
     private void StartLauncher()
     {
-        string launcher = Path.Combine(programDir, "PocketLauncher.exe");
+        string launcher = Path.Combine(programDir, Platform.Program("PocketLauncher"));
         if (!File.Exists(launcher)) return;
         Process.Start(new ProcessStartInfo(launcher) { UseShellExecute = false, WorkingDirectory = programDir })?.Dispose();
     }

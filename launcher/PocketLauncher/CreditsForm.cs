@@ -32,7 +32,7 @@ internal sealed class CreditsForm : Form
         var licenseButton = new Button { Text = "&License", AutoSize = true, Dock = DockStyle.Bottom };
         licenseButton.Click += (_, _) => ShowFile("License", paths.GameDir, "LICENSE.MD");
         var noticesButton = new Button { Text = "&Third-party notices", AutoSize = true, Dock = DockStyle.Bottom };
-        noticesButton.Click += (_, _) => ShowFile("Third-party notices", paths.GameDir, "launcher", "THIRD-PARTY-NOTICES.txt");
+        noticesButton.Click += (_, _) => ShowFile("Third-party notices", paths.GameDir, "launcher", Platform.NoticesFile);
         Controls.Add(noticesButton);
         Controls.Add(licenseButton);
     }

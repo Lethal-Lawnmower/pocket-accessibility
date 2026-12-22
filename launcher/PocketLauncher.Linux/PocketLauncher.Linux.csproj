@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- PocketLauncher for Linux: the Windows program's own source files (../PocketLauncher), with
+       ../LinuxForms standing in for Windows Forms.  Change the program there, not here.
+       See docs/access/launcher.md, "Linux". -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PocketLauncher</AssemblyName>
+    <RootNamespace>PocketLauncher</RootNamespace>
+    <!-- .NET would otherwise need the system's ICU library, and not start without it -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Product>Pocket Accessibility</Product>
+    <Copyright>GPL-3.0 with the upstream project's Section 7 terms</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LinuxForms/LinuxForms.csproj" />
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+    <Compile Include="../PocketLauncher/*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <!-- The windowless LÖVE programs the launcher runs, as in ../PocketLauncher. -->
+  <ItemGroup>
+    <None Include="../ReadyCheck/*.lua" CopyToOutputDirectory="PreserveNewest" LinkBase="ReadyCheck" />
+    <None Include="../SaveBackend/**/*.lua" CopyToOutputDirectory="PreserveNewest" LinkBase="SaveBackend" />
+    <None Include="../ModBackend/**/*.lua" CopyToOutputDirectory="PreserveNewest" LinkBase="ModBackend" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- PocketUpdater for Linux: the Windows program's own source files (../PocketUpdater), with
+       ../LinuxForms standing in for Windows Forms.  Change the program there, not here.
+       See docs/access/launcher.md, "Linux". -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PocketUpdater</AssemblyName>
+    <RootNamespace>PocketUpdater</RootNamespace>
+    <!-- .NET would otherwise need the system's ICU library, and not start without it -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Product>Pocket Accessibility</Product>
+    <Copyright>GPL-3.0 with the upstream project's Section 7 terms</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LinuxForms/LinuxForms.csproj" />
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+    <Compile Include="../PocketUpdater/*.cs" LinkBase="Shared" />
+    <Compile Include="../PocketLauncher/Platform.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+</Project>

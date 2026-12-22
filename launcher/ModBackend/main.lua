@@ -15,7 +15,9 @@ local function setUpPaths()
   local ffi = require("ffi")
   ffi.cdef("int PHYSFS_mount(const char *newDir, const char *mountPoint, int appendToPath);")
   -- the game's scripts read through love.filesystem, like its code
-  assert(ffi.load("love").PHYSFS_mount(gameDir, "/", 1) ~= 0, "could not mount the game folder")
+  -- PhysFS is in love.dll on Windows; on Linux it is already loaded, under a versioned name
+  local physfs = ffi.os == "Windows" and ffi.load("love") or ffi.C
+  assert(physfs.PHYSFS_mount(gameDir, "/", 1) ~= 0, "could not mount the game folder")
   package.path = gameDir .. "/?.lua;" .. gameDir .. "/?/init.lua;" .. package.path
   Json = require("src.link.Json")
   package.path = love.filesystem.getSource():gsub("\\", "/") .. "/?.lua;" .. package.path

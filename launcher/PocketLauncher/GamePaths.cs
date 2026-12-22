@@ -60,9 +60,7 @@ internal sealed record GamePaths(string? LoveExe, string? GameDir, string SaveDi
     {
         string identity = Environment.GetEnvironmentVariable("POKEPORT_IDENTITY") is { Length: > 0 } id
             ? id : DefaultIdentity;
-        // An unfused LÖVE game keeps its save folder under %APPDATA%\LOVE.
-        string saveDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LOVE", identity);
+        string saveDir = Path.Combine(Platform.LoveSaveRoot, identity);
         return new GamePaths(FindLove(), FindGameDir(), saveDir);
     }
 
@@ -70,12 +68,7 @@ internal sealed record GamePaths(string? LoveExe, string? GameDir, string SaveDi
     {
         string? forced = Environment.GetEnvironmentVariable("POCKET_LOVE");
         if (!string.IsNullOrEmpty(forced)) return File.Exists(forced) ? forced : null;
-        string[] candidates =
-        [
-            Path.Combine(AppContext.BaseDirectory, "love", "love.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LOVE", "love.exe"),
-        ];
-        return candidates.FirstOrDefault(File.Exists);
+        return Platform.InstalledLove().Prepend(Path.Combine(AppContext.BaseDirectory, Platform.PackagedLove)).FirstOrDefault(File.Exists);
     }
 
     private static string? FindGameDir()
@@ -98,7 +91,7 @@ internal sealed record GamePaths(string? LoveExe, string? GameDir, string SaveDi
     /// <summary>Written by the game when it refuses to start (src/access/PackagedBuild.lua).</summary>
     public string RefusalFile => Path.Combine(SaveDir, "pocket-access-start-refused.txt");
 
-    /// <summary>Prism's DLL, without which the game runs but cannot speak.</summary>
+    /// <summary>Prism's library, without which the game runs but cannot speak.</summary>
     public bool HasPrism
     {
         get
@@ -109,7 +102,7 @@ internal sealed record GamePaths(string? LoveExe, string? GameDir, string SaveDi
             string? above = Path.GetDirectoryName(GameDir);
             string?[] folders = [above, GameDir, above == null ? null : Path.Combine(above, "local-deps", "prism"),
                                  Path.Combine(GameDir, "local-deps", "prism")];
-            return folders.Any(folder => folder != null && File.Exists(Path.Combine(folder, "prism.dll")));
+            return folders.Any(folder => folder != null && File.Exists(Path.Combine(folder, Platform.PrismFile)));
         }
     }
 

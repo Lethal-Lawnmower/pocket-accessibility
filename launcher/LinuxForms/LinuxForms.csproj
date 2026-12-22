@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Windows Forms controls our launcher and updater use, drawn with GTK 3, so both
+       programs build for Linux from the same source files as on Windows (decision 79).
+       Only what those programs use is here. See docs/access/launcher.md, "Linux". -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>LinuxForms</AssemblyName>
+    <RootNamespace>System.Windows.Forms</RootNamespace>
+    <NoWarn>$(NoWarn);CS0612;CS0618</NoWarn>
+    <Copyright>GPL-3.0 with the upstream project's Section 7 terms</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GtkSharp" Version="3.24.24.95" />
+  </ItemGroup>
+
+</Project>

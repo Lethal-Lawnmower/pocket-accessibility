@@ -114,6 +114,26 @@ local iosPaths = PrismBackend.candidates(function() end, { "/app/love.app" }, "i
 eq(iosPaths[1], "@executable_path/Frameworks/libprism.dylib", "iOS: the app's Frameworks folder first")
 eq(iosPaths[2], "/app/love.app/libprism.dylib", "iOS: then the usual folders")
 
+-- Linux: the libraries beside Prism are loaded only when Prism alone does not load.
+do
+  local loads, present = {}, false
+  local function load(path)
+    loads[#loads + 1] = path
+    if path == "/p/libprism.so" and not present then error("libgiomm-2.68.so.1: cannot open") end
+    if path:find("giomm", 1, true) then present = true end
+    return path
+  end
+  local ok, lib = PrismBackend._loadLibrary("/p/libprism.so", "Linux", load)
+  check(ok and lib == "/p/libprism.so", "Prism loads once its libraries are there")
+  eq(table.concat(loads, " "), "/p/libprism.so /p/linux-libs/libsigc-3.0.so.0 /p/linux-libs/libglibmm-2.68.so.1 "
+    .. "/p/linux-libs/libgiomm-2.68.so.1 /p/libprism.so", "the libraries load in order, then Prism again")
+  loads = {}
+  PrismBackend._loadLibrary("/p/libprism.so", "Linux", load)
+  eq(#loads, 1, "a system that has them uses its own")
+  loads, present = {}, false
+  check(not PrismBackend._loadLibrary("/p/libprism.so", "Android", load) and #loads == 1, "Android is left alone")
+end
+
 -- A missing library is reported with every path tried.
 local opened, err = PrismBackend.open({ env = function() end, dirs = { "Z:/nowhere" }, os = "Windows" })
 check(opened == nil, "open fails without a library")
