@@ -59,6 +59,9 @@ local FOOTSTEP_TERRAIN = {
   bush = true,
   water = true,
   directional_floor = true,
+  -- a floor switch underfoot: the step that presses it is heard (decision 81; pending
+  -- the owner's ear)
+  switch = true,
 }
 
 function Accessibility:usesTerrainFootstep(record)

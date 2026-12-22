@@ -156,6 +156,8 @@ function Terrain.isBoulder(entity)
   return tonumber(gfx) == Terrain.GFX.BOULDER and entity.passable ~= true
 end
 
+local floorSwitchAt
+
 local function record(kind, x, y, extra)
   local profile = PROFILE[kind] or PROFILE.unknown
   local result = {
@@ -169,6 +171,27 @@ end
 
 -- Classify one cell of a map view (nav/gen3/World.lua).  `opts.entities`
 -- (or world.npcs) supplies objects standing there.
+-- Hoenn's floor switches (Mauville and Mossdeep Gym, the Trick House): the game marks
+-- them by a script on the cell, not by a tile, so they sounded and read as plain floor
+-- in the sonar and underfoot (decision 81).  Read once per map (Scripts.floorSwitches).
+local switchCells = setmetatable({}, { __mode = "k" })
+function floorSwitchAt(map, x, y)
+  local def = type(map) == "table" and map.def or nil
+  if type(def) ~= "table" then return false end
+  local cells = switchCells[def]
+  if cells == nil then
+    cells = {}
+    local okData, GameData = pcall(require, "src.access.nav.gen3.GameData")
+    local okScripts, Scripts = pcall(require, "src.access.nav.gen3.Scripts")
+    if okData and okScripts and GameData.isHoenn() then
+      local okCells, list = pcall(Scripts.floorSwitches, def)
+      for _, cell in ipairs(okCells and list or {}) do cells[cell.x .. "," .. cell.y] = true end
+    end
+    switchCells[def] = cells
+  end
+  return cells[x .. "," .. y] == true
+end
+
 function Terrain.classify(world, x, y, opts)
   opts = opts or {}
   local map = type(world) == "table" and world.map or nil
@@ -210,6 +233,7 @@ function Terrain.classify(world, x, y, opts)
   if beh == MB.THIN_ICE then return record("thin_ice", x, y) end
   if beh == MB.CRACKED_ICE then return record("cracked_ice", x, y) end
   if beh == MB.STRENGTH_BUTTON then return record("switch", x, y, { passable = true }) end
+  if floorSwitchAt(map, x, y) then return record("switch", x, y, { passable = true }) end
   if CYCLING_SLOPE[beh] or beh == H.MUDDY_SLOPE then return record("slope", x, y, { direction = "down" }) end
   if Terrain.isCrackedFloor(beh) then return record("cracked_floor", x, y) end
   if beh == H.BUMPY_SLOPE then return record("bumpy_slope", x, y) end
