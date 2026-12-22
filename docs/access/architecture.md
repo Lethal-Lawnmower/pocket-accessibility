@@ -11,7 +11,7 @@ and what exists.
 2. **Accessibility layer**, planned under `src/access/`. All speech, sound
    cues, navigation, commands and settings. Speech goes through Prism, loaded
    in-process with LuaJIT FFI. No other speech system, no fallback, no bridge.
-3. **Launcher**, planned under `launcher/`. A separate native Windows app (C#
+3. **Launcher**, under `launcher/`. A separate native Windows app, also built for Linux (C#
    Windows Forms on .NET 10, agent recommendation) with standard controls.
    It starts the game program with command-line arguments.
 

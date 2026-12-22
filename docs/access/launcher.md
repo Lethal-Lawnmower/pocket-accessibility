@@ -317,6 +317,39 @@ says ready for each. The launcher stayed open for 25 seconds. Its window could n
 Owner's calls, recorded 2026-11-04 ("do whatever you need to do"; name: "release 0.0.1"): self-contained .NET, so nothing else needs installing; upstream's Discord rich presence left on as upstream ships it; 61 upstream
 files and `mods/` left out as above; Prism 0.17.3; the source is the package's game folder plus the tagged commit. If the ready check cannot run, the list falls back to the marker and Play's refusal message is the safety net.
 
+## Linux (decision 79, 2026-12-21)
+
+The same program: `launcher/PocketLauncher.Linux` and `launcher/PocketUpdater.Linux` hold only a project file that
+compiles the Windows sources. Change a window or a message in `PocketLauncher/`, and both systems get it.
+
+- **`launcher/LinuxForms/`** is our own set of classes with Windows Forms' names, over GTK 3 (GtkSharp), holding only
+  what the two programs use. GTK 3 because Orca and Linda (NVDA for Linux) both read it natively. Where GTK behaves
+  differently it is made to behave as Windows does: a list is one tab stop, letters jump to a match, letting go of Alt
+  opens the menu, Enter and Escape press a dialog's buttons, focus returns where it was. Announcements use ATK's
+  `announcement` signal.
+- **`PocketLauncher/Platform.cs`** holds what differs: file names, LÖVE's place, the save folder.
+- **Differences the system forces:** Save and Open dialogs are GTK's; while a game runs the launcher's window is hidden,
+  not minimised, because Wayland does not let a program bring itself back; a drop-down list is spoken in GTK's words.
+- **Build:** `dotnet build launcher/PocketLauncher.Linux`. From source, LÖVE 11.5 is `POCKET_LOVE` or `love` on the path.
+  The Windows projects also compile on Linux with `-p:EnableWindowsTargeting=true`.
+- **Package:** `python3 launcher/package_release.py --version <v> --dotnet self-contained --out <folder>` on Linux writes
+  `PocketAccessibility-<v>-linux-x64.zip`. LÖVE is love2d.org's AppImage unpacked, run through `AppRun`. Beside the main
+  checkout, `local-deps/` needs `love-11.5-linux-x64`, `prism-v0.18.3-linux-x64` and `prism-linux-libs` (Debian's glibmm
+  2.78.1-2.2 and libsigc++ 3.4.0-1; Debian 12's glibmm 2.74 lacks a function Prism uses, and newer ones need a newer
+  GLib than Ubuntu 24.04 has). Notices: `launcher/THIRD-PARTY-NOTICES.linux.txt`. GTK 3 comes from the system.
+- **Saves:** `~/.local/share/love/pokemon-love2d`.
+- **Updater:** takes only the `-linux-x64.zip` asset. No release has one yet, and it says so.
+
+**Verified 2026-12-21**, by script with real key presses on a hidden desktop with its own accessibility bus, reading what
+a screen reader is told. Nobody has listened to it.
+
+| Part | Result |
+|---|---|
+| Windows | Games list, first-run sounds notice, Credits, License, notices, Tools menu, message boxes, Mods (switch on and off, search, one real install, indexes), save editor (add, edit fields, drop-downs, save, undo, close question), Import ROM through the file dialog, Play and return, Exit. |
+| Package | 88.0 MiB zipped, 149.9 unpacked. Audit passed. All eleven games imported by the package: Gen 1 and 2 byte-identical to upstream's importer from source; in Gen 3 up to nine `manifest.lua` files differ only in line order, as they do between two source runs. All eleven booted for 600 frames, packaged, no traceback. |
+| Updater | Window and "no Linux download" answer from GitHub. Install step run on a copy: wrong checksum and wrong version refused, the good zip installed, programs still runnable, a player's own file kept. |
+| Not tested | Sounds download and import on Linux; a mod running in a packaged game; audible speech; another PC or distribution; Steam Deck. |
+
 ## Next
 
 Settings (game options before start,

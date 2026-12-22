@@ -608,3 +608,9 @@ Addendum (2026-11-20): the owner accepted the tap: "Sounds good, as long as they
 Asked "How far behind are we upstream?", the owner was told: 50 commits, releases v0.4.1 to v0.4.8, last merged v0.4.0 on 2026-11-02, next update due early December under decision 9, and that the update would go on a separate branch with the drivers rerun. The owner: "Yeah, let's do it." Authorized: merge upstream tag `v0.4.8` on branch `upstream-v0.4.8`, adapt the layer to it and test. Not covered: merging the branch into `main`, pushing, or a release; those are asked separately. Decision 9's monthly rhythm is unchanged; this update came early at the owner's word.
 
 Addendum (2026-11-20): after the driver results the owner said "to main." The branch was fast-forwarded into `main` locally. Pushing is still asked separately.
+
+## 79. Upstream update to v0.4.20, and a Linux version (2026-12-21)
+
+The owner moved to Linux and asked for a Linux version of Pocket Accessibility before anything else: "First, we need a Linux version of Pocket Accessibility ... check what's been changed upstream first. Let me know what's changed, and then we'll see about merging it. Then we'll build a Linux version of the, launcher". Told what v0.4.8 to v0.4.20 changed, the owner: "Yes, run the speech tests. On the launcher, let's make it exactly like Windows, no differences. And then, yeah, we should be good, right? Not to publish or anything". Authorized: merge upstream tag `v0.4.20` on branch `upstream-v0.4.20`, run the speech tests, and build a Linux launcher that matches the Windows one. Not covered: merging the branch into `main`, pushing, or a release; those are asked separately, and 0.0.5 stays on hold.
+
+How "exactly like Windows, no differences" is met: the Linux programs are built from the same source files as the Windows ones, not a second launcher (`launcher.md`, "Linux", which lists the places where the system itself forces a difference).

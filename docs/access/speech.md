@@ -49,6 +49,12 @@ Android tries the bare name `libprism.so` first, and iOS `@executable_path/Frame
 checkout, copy `prism.dll` from the Prism release's `dynamic/release/bin/`
 into `local-deps/prism/`.
 
+**Linux.** `libprism.so` (0.18.3, from the release's `dynamic/release/lib/`) needs glibmm 2.68, giomm 2.68 and
+libsigc++ 3.0, which not every system has. When it does not load alone, `PrismBackend` loads those three from
+`linux-libs` beside it and tries again; the system's own copies win. The package ships them (`launcher.md`, "Linux").
+Checked 2026-12-21 with the system's copies hidden: Prism opened and chose the running screen reader. Prism's build
+needs glibc 2.34 and GCC 13's C++ library, so Ubuntu 24.04, Debian 13 or newer.
+
 Prism releases also ship `tolk.dll`, a compatibility layer. Never load or
 ship it; only `prism.dll` is used.
 

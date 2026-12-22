@@ -54,6 +54,12 @@ and recorded in the topic file.
   LeafGreen, Blue and Silver not run. New wording heard from the cartridge: card flip ("Play with
   three coins?"), Oak's clock (a page of dots first, "MONDAY, is it?"), Trainer Card page 3 shows
   the Johto badges as the screen now does. Not heard; no owner test.
+- **Upstream v0.4.20, merged 2026-12-21 on branch `upstream-v0.4.20`** (decision 79; no conflicts). Not in
+  `main`, not pushed: both need the owner's word. Caches changed for Gen 3 (FireRed and LeafGreen v147, Emerald 25,
+  Ruby and Sapphire 11): each re-imports once. On Linux, silent, fresh profiles: all 35 `tests/access/*_test.lua` pass
+  (`gen2_nav_cart_test` checks nothing without `GEN2_NAV_CACHE`); all eleven games import; 37 driver runs over
+  the eleven games, then navigation, text, battle and Frontier sweeps: exit 0, no FAIL, no presenter error, no raw
+  label in speech. Not compared line by line with the old code. Not heard; no owner test.
 - **README: randomizers and ROM hacks (2026-11-23).** At the owner's request a section says randomized ROMs
   and ROM hacks are not supported (the importer accepts only known SHA-1 dumps and reads the original
   layout), points to the bundled Crystal Randomizer, and says a randomizer for other games may follow if
@@ -270,6 +276,11 @@ and recorded in the topic file.
 - **Packaged folder (2026-11-03):** `launcher/package_release.py` builds it, and every route to upstream's launcher is
   closed. Tested by script only, not heard, not published. Open for the owner: `launcher.md`, "Packaged release".
 - **Next:** the owner tries the package; Settings.
+
+**Linux (decision 79, 2026-12-21).** Launcher, updater and package built on branch `upstream-v0.4.20` and tested by
+script on a hidden desktop (`launcher.md`, "Linux"). Next: the owner tries the test build, then says whether the branch
+goes to `main`. Open: a machine without this PC's libraries, a Steam Deck above all, is untested; Game Mode there has no
+screen reader. The Windows programs share the edited sources: they compile, but were not run on Windows since.
 
 ## Before any packaged release
 
