@@ -395,9 +395,11 @@ function Accessibility:subscribeWorldEvents()
       self.pendingMapEvent = { mapId = event.mapId, via = event.via }
       self.pendingStepEvent = nil
       self.pendingBumpEvent, self.lastBumpKey = nil, nil
-      -- (a teleport pad lands on the map it left: the list and what is selected in it
-      -- stay, or directions could not be asked for again on the far pad; decision 81)
-      if event.mapId ~= self.lastEnteredMapId then
+      -- (a teleport pad on a journey lands on the map it left: the list and what is
+      -- selected in it stay, or directions could not be asked for again on the far pad;
+      -- decision 81)
+      if not (navigation and navigation.journey and navigation.awaitingMap
+              and event.mapId == self.lastEnteredMapId) then
         self.browseFilter, self.browseIndex = "all", 1
         self.browseSelectionId = nil
       end
