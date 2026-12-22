@@ -152,6 +152,9 @@ function M.new(H)
     local emit = nav.emitSemantic
     nav.emitSemantic = function(coordinator, name, payload)
       if name == "navigation.arrived" then res.arrivedEvent = true end
+      if os.getenv("MANUAL_TRACE") and tostring(name):find("^navigation%.") then
+        U.log("EVENT", name, type(payload) == "table" and tostring(payload.text or payload.reason or payload.action or "") or "")
+      end
       return emit(coordinator, name, payload)
     end
     local current -- { kind, dir, left, move, line }
@@ -263,6 +266,14 @@ function M.new(H)
           if res.restarts >= (opts.restarts or 40) then res.reason = "no new words after asking again" break end
           res.restarts = res.restarts + 1
           quiet = 0
+          if os.getenv("MANUAL_TRACE") and res.restarts <= 2 then
+            local n = nav.activeNavigation
+            U.log("STATE", "active", tostring(n ~= nil), "pending", tostring(nav.pendingRoute ~= nil),
+              "journey", tostring(n and n.journey), "awaiting", tostring(n and n.awaitingMap),
+              "legFinal", tostring(n and n.currentLegFinal), "puzzle", tostring(n and n.puzzle and n.puzzle.kind),
+              "goal", n and n.goals and n.goals[1] and (n.goals[1].x .. "," .. n.goals[1].y) or "-",
+              "key", tostring(n and n.lastDirectiveKey), "selection", tostring(nav.browseSelectionId))
+          end
           if nav.activeNavigation then nav:handleCommand("describe_route_to_selected_item") U.wait(3) H.heard() end
           nav:handleCommand("describe_route_to_selected_item")
         end

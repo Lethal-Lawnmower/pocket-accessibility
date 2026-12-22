@@ -392,8 +392,13 @@ function Accessibility:subscribeWorldEvents()
       self.pendingMapEvent = { mapId = event.mapId, via = event.via }
       self.pendingStepEvent = nil
       self.pendingBumpEvent, self.lastBumpKey = nil, nil
-      self.browseFilter, self.browseIndex = "all", 1
-      self.browseSelectionId = nil
+      -- (a teleport pad lands on the map it left: the list and what is selected in it
+      -- stay, or directions could not be asked for again on the far pad; decision 81)
+      if event.mapId ~= self.lastEnteredMapId then
+        self.browseFilter, self.browseIndex = "all", 1
+        self.browseSelectionId = nil
+      end
+      self.lastEnteredMapId = event.mapId
       self.sonarMapId, self.sonarX, self.sonarY = nil, nil, nil
     end, -1000, self.eventOwner),
     events:on("world.stepped", function(event)
@@ -2599,11 +2604,24 @@ function Accessibility:completeContinuousRoute(pending, result, routeError)
         direction = parsed and parsed.direction,
       }
     end
-  elseif directive and directiveKey ~= navigation.lastDirectiveKey then
-    navigation.lastDirectiveKey = directiveKey
-    output[#output + 1] = directive
-    navigationEvent = navigationDirectivePayload(
-      directive, directiveKey, finalResult, navigation)
+  elseif directive then
+    -- A count that has been walked out while the way goes on the same way (the route
+    -- was planned again past something that moved): the key is the direction alone,
+    -- so nothing was said and the player stood with no instruction.  Say the new count.
+    local count = tonumber(directive:match("^(%d+) %a+$"))
+    local player = pending.overworld and pending.overworld.player
+    local said = navigation.directiveSaid
+    local walkedOut = directiveKey == navigation.lastDirectiveKey and count ~= nil
+      and said ~= nil and player ~= nil
+      and math.abs(player.cellX - said.x) + math.abs(player.cellY - said.y) >= said.count
+    if directiveKey ~= navigation.lastDirectiveKey or walkedOut then
+      navigation.lastDirectiveKey = directiveKey
+      navigation.directiveSaid = count and player
+        and { x = player.cellX, y = player.cellY, count = count } or nil
+      output[#output + 1] = directive
+      navigationEvent = navigationDirectivePayload(
+        directive, directiveKey, finalResult, navigation)
+    end
   end
   if navigationEvent then
     self:emitSemantic(finalResult and finalResult.cost == 0
@@ -3068,18 +3086,30 @@ end
 local JUMP_FRAMES = 10
 function Accessibility:pollJump()
   local navigation = self.activeNavigation
-  local seen = navigation and navigation.lastSeenCell
-  if not seen or navigation.awaitingMap then return false end
+  if not navigation or navigation.awaitingMap then return false end
   local overworld = self:worldForCommand()
   local player = overworld and overworld.player
-  if not player or currentMapId(overworld) ~= navigation.mapId
-     or math.abs(player.cellX - seen.x) + math.abs(player.cellY - seen.y) <= 1 then
+  if not player or currentMapId(overworld) ~= navigation.mapId then
     navigation.jumpFrames = nil
     return false
   end
+  local seen = navigation.lastSeenCell
+  if not seen then
+    -- (directions that have not been refreshed yet: where they were asked for)
+    navigation.lastSeenCell = { x = player.cellX, y = player.cellY }
+    return false
+  end
+  local moved = math.abs(player.cellX - seen.x) + math.abs(player.cellY - seen.y)
+  if moved == 0 then
+    navigation.jumpFrames = nil
+    return false
+  end
+  -- (one cell with no step event: a step the game counts as scripted, Aqua Hideout
+  -- B2F at 28,17; the directions stood still at the last count)
   navigation.jumpFrames = (navigation.jumpFrames or 0) + 1
   if navigation.jumpFrames < JUMP_FRAMES then return false end
   navigation.jumpFrames = nil
+  if moved == 1 then return self:refreshActiveNavigation() end
   navigation.lastDirectiveKey = nil
   if navigation.journey then
     -- (also on the way to a switch or a push: the detour's cells are the journey's target)

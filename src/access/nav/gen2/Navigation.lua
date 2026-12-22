@@ -312,6 +312,21 @@ end
 -- no route here (Team Rocket Base B3F's password door, reached through B2F).
 Navigation.autoWalkJourneys = true
 
+-- Floors whose way is made by boulders pushed down the holes of another floor.  No
+-- route is planned through a puzzle on another floor, so the refusal says what to do
+-- (decision 81; before, "Cannot reach yet" and "No route to Clair from here").  Said
+-- only when the target has no route, which on this floor means a boulder is missing.
+local BOULDERS_FROM = { BLACKTHORN_GYM_1F = "BLACKTHORN_GYM_2F" }
+
+function Navigation:closedReason()
+  local world = self:worldForCommand()
+  local from = world and BOULDERS_FROM[self:currentMapIdOf(world)]
+  if not from then return nil end
+  return "The way opens when the boulders on " .. self:regionalDestinationName(from)
+    .. " are pushed down their holes"
+end
+Navigation.unreachableReason = Navigation.closedReason
+
 -- Auto-walk's last cell of a walk to a carpet warp (a doormat or gate mat):
 -- it fires only while its direction is held (Permissions.carpetDirection).
 function Navigation:warpPressDirection(world, x, y)

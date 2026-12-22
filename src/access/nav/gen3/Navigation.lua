@@ -1844,6 +1844,14 @@ function Navigation:routeOptionsFor(world, goals, policy)
     local entry = blocker(x, y, fromElevation)
     local entryKind, entryInstruction
     local toWater = map:isWater(x, y)
+    -- Leaving the water the player lands at the shore's own height (elevation 3,
+    -- CanStopSurfing), and the game asks who stands there at that height
+    -- (Collision.canEnter).  An item ball on the shore (Cerulean Cave 1F, 11,16) was
+    -- taken for free from the water's height: both walks stopped in front of it, saying
+    -- "Exit water down" for ever.  It cannot be picked up from the water either.
+    if not entry and onWater and not toWater and mismatch(fromX, fromY, x, y) and blocker(x, y, 3) then
+      return nil
+    end
     if entry then
       -- Cut trees and Rock Smash rocks are cleared from where the player
       -- stands, then the step is taken; an item ball is picked up the same
