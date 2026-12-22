@@ -505,6 +505,9 @@ return function(game)
         L.tap("a", 8)
       elseif k and k ~= "message" and handlerFor(opts.handlers, k) then
         handlerFor(opts.handlers, k)(top, k)
+      elseif k == "whiteout_rush" then
+        -- "... scurried to a POKéMON CENTER": the screen waits for A
+        L.tap("a", 20)
       else
         wait(1)
       end

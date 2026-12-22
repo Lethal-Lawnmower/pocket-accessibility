@@ -44,7 +44,9 @@ return function(game)
     if patient then h.settle(60, true, 30) end
     h.heard()
     local closed = false
-    local ok, why = pcall(Message.show, bundle.text[key], { done = function() closed = true end })
+    -- the first pass shows each page at once (TEXT SPEED has nothing to do with what is
+    -- said); the second prints it as play does
+    local ok, why = pcall(Message.show, bundle.text[key], { done = function() closed = true end, speed = (not patient) and 0 or nil })
     if not ok then return nil, tostring(why) end
     local pages = {}
     for _, page in ipairs(Message._pages or {}) do pages[#pages + 1] = tostring(page) end

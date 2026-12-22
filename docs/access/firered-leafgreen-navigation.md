@@ -385,10 +385,34 @@ Run in game by driver, silent; not heard.
 - **People are named by their own words** where the sheet is shared: see `ruby-sapphire-emerald-navigation.md`,
   "Named by their own words" (FireRed and LeafGreen: Warden, President, Secretary, Lostelle, Selphy, Erik, Sara).
 - **Arriving at a person**, the edge hint and the list's colon: `navigation.md`, `ruby-sapphire-emerald.md`.
+- **Victory Road 2F to Route 23** from the middle stairs (34,9) ended on 3F with "No route to Route 23 from here"
+  (the known gap below, `gen3_story` C). The exit is behind 2F's second barrier; its switch takes the boulder that
+  drops through 3F's hole, and the journey planner knew neither. It also planned through 3F's boulder at 35,13, which
+  can only be pushed from the east. Now, in `gen3/Navigation.lua`:
+  - `pressedSwitchVars`: the variables of the area's floors with every boulder switch pressed (a coord event on a
+    pressure plate whose script sets its own variable; `Scripts.reach` now collects `varsSet`). `World.supposedVars`
+    lets a planned floor load as it would then, barriers open.
+  - `regionalNextLeg` tries, after the ways that can be walked: boulders set aside and switches pressed; then the
+    older tries; then this floor as it stands with the switches pressed ahead (the way down the hole).
+  - `legOpenable`: a way planned with this floor's boulders set aside is kept only while its first leg can be walked
+    or the floor's puzzle still has a push. This is what stops the plan through the boulder at 35,13.
+  - `journeyOpeningGoals` plans with the switches pressed when the plain plan finds nothing, so the floor's puzzle is
+    started for a warp behind a barrier.
+
+  `drivers/gen3_victory_road_exit.lua`, FireRed, floors as a new game has them: one auto-walk from 2F 34,9. Up to 3F,
+  "Pushing boulders to reach Route 23" (3F's switch and the drop, 34 pushes), "Walking to Route 23" down the hole,
+  "Pushing boulders into place" on 2F, then 3F's east side, 2F and "Arrived at Route 23". 3 of 3. Limits: the rule
+  applies wherever a pressure plate has such a coord event, and which other maps have one has not been scanned; the
+  walk does 3F's whole floor, more pushes than a player who knows the cave needs.
+
+- **A journey after a lost battle** (all generations, `AutoWalk.lua`): when the map changes while a journey is
+  paused and a battle was seen in that pause, the walk ends with "Auto walk stopped" instead of planning on from
+  the Pokémon Center the player woke in. Source read only: the walkthrough's "still walking after a whiteout" turned
+  out to be the test player not pressing A, so the old behaviour was never seen to go wrong in a game.
 
 ## Known gaps
 
-- Victory Road 2F to Route 23 from 2F's 34,9: the journey past boulders goes into 3F and ends there with "No route" (fourth pass; from 36,17 it arrives).
+- (Solved 2026-12-21, see "Third generation sweep" above.) Victory Road 2F to Route 23 from 2F's 34,9: the journey past boulders went into 3F and ended there with "No route" (fourth pass; from 36,17 it arrived).
 - Mt. Ember's Fire Stone: "No route" from the entrance (superseded: `gen3_story` walks to it since the boulder work; seen 2026-11-19). Its room looks to need a boulder moved through a space
   a rock fills until smashed, and the search counts rocks as fixed for boulders. Optional item; not solved.
 - `remoteSwitch` looks one flip ahead, and the walk can win battles on the way before it knows the next flip.

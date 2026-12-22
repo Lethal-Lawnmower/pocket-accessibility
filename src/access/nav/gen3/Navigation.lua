@@ -2932,6 +2932,53 @@ function Navigation:remoteSwitch(item, goals, world)
   return best
 end
 
+-- The variables of a journey's floors as they would stand with every boulder switch
+-- pressed.  A switch is a coord event on a pressure plate whose script sets the event's
+-- own variable (Victory Road: to 100); the floor's load script draws the barrier while
+-- the variable is anything else, so a planned floor with these supposed is the floor
+-- with its barriers open.  Nil when the journey's maps have no such switch.
+local MB_PRESSURE_PLATE = 0x20
+function Navigation:pressedSwitchVars(allowed)
+  local vars
+  for mapId in pairs(allowed or {}) do
+    local def = self:regionalMapDef(mapId)
+    local view
+    for _, event in ipairs(def and def.coordEvents or {}) do
+      local var = tonumber(event.var)
+      if var and type(event.x) == "number" and type(event.scriptKey) == "string" then
+        view = view or World.plannedView(self.game, def)
+        if view and view:behavior(event.x, event.y) == MB_PRESSURE_PLATE then
+          local ok, summary = pcall(Scripts.reach, event.scriptKey, 4)
+          local value = ok and summary.varsSet[var] or nil
+          if value ~= nil then
+            vars = vars or {}
+            vars[var] = value
+          end
+        end
+      end
+    end
+  end
+  return vars
+end
+
+-- Whether the first leg of a journey planned with this floor's boulders set aside can
+-- be walked: now, or after pushes the floor's puzzle has (or is still searching for).
+function Navigation:legOpenable(live, result, target)
+  local goals = target.goals
+  if not result.final then
+    local transition = result.firstTransition
+    goals = transition and { { x = transition.x, y = transition.y } } or nil
+  end
+  if type(goals) ~= "table" or #goals == 0 then return true end
+  local okRoute, options = pcall(self.routeOptionsFor, self, live, goals, 2)
+  if okRoute and options then
+    local okFound, found = pcall(Pathfinder.find, options)
+    if okFound and found then return true end
+  end
+  local okOpen, plan, why = pcall(self.boulderOpening, self, live, goals)
+  return not okOpen or plan ~= nil or why == "searching" or why == "open"
+end
+
 -- The warp on this floor a journey needs, if only boulders here keep it from the player.
 function Navigation:journeyOpeningGoals(item, world)
   local goals = select(2, self:selectedRouteGoals())
@@ -2943,7 +2990,18 @@ function Navigation:journeyOpeningGoals(item, world)
     { mapId = mapId, x = world.player.cellX, y = world.player.cellY },
     { mapId = targetMap, goals = goals, anywhere = goals.anywhere }, 2, self:journeyMaps(mapId, targetMap), nil, true)
   self.journeyBoulderFree = nil
-  if not (ok and result) then return nil end
+  if not (ok and result) then
+    -- behind a barrier a boulder switch opens (regionalNextLeg's last try)
+    local allowed = self:journeyMaps(mapId, targetMap)
+    local pressed = self:pressedSwitchVars(allowed)
+    if not pressed then return nil end
+    World.supposedVars, self.journeySupposing, self.journeyBoulderFree = pressed, true, "all"
+    ok, result = pcall(self.journeySearch, self,
+      { mapId = mapId, x = world.player.cellX, y = world.player.cellY },
+      { mapId = targetMap, goals = goals, anywhere = goals.anywhere }, 2, allowed, nil, true)
+    World.supposedVars, self.journeySupposing, self.journeyBoulderFree = nil, nil, nil
+    if not (ok and result) then return nil end
+  end
   -- no warp in between: the target itself, on this floor
   if result.final then return mapId == targetMap and not goals.anywhere and goals or nil end
   local transition = result.firstTransition
@@ -3333,16 +3391,33 @@ function Navigation:regionalNextLeg(navigation)
   -- that cannot be undone come only when nothing else gets there
   -- last, past boulders: on floors ahead, then here too (a way out and back onto this
   -- floor, Mt. Ember's Fire Stone); the floors' puzzles open them when the walk gets there
+  -- ...and last of all with the floors' boulder switches supposed pressed as well: Victory
+  -- Road's exit is behind a barrier whose switch takes a boulder dropped from the floor
+  -- above, so the way is down the hole after it, and the barrier is that floor's puzzle
   self.journeyPastBoulders = nil
-  for _, try in ipairs({ { 1, false }, { 2, false }, { 2, true }, { 2, true, "others" }, { 2, true, "all" } }) do
+  for _, try in ipairs({ { 1, false }, { 2, false }, { 2, true }, { 2, true, "all", "switches" },
+      { 2, true, "others" }, { 2, true, "all" }, { 2, true, "others", "switches" } }) do
+    local pressed = try[4] and self:pressedSwitchVars(allowed) or nil
+    if try[4] and not pressed then goto continue end
+    -- (with "others" this floor stays as it stands, its boulders where they are; the
+    -- switches are supposed on the floors ahead)
+    if pressed then World.supposedVars, self.journeySupposing = pressed, try[3] == "all" or nil end
     self.journeyBoulderFree = try[3]
     local ok
     ok, result, reason = pcall(self.journeySearch, self, start, target, try[1], allowed, nil, try[2])
     self.journeyBoulderFree = nil
+    if pressed then World.supposedVars, self.journeySupposing = nil, nil end
     if not ok then error(result) end
+    -- a way that counts on this floor's boulders moving is kept only while they can:
+    -- one that cannot be pushed clear (Victory Road 3F's, east of its hole) sent the walk
+    -- up there to end with "No route"
+    if result and try[3] == "all" and not self:legOpenable(live, result, target) then
+      result, reason = nil, "no regional path"
+    end
     -- guided navigation asks whether the way found counts on boulders being moved
     if result then self.journeyPastBoulders = try[3] ~= nil end
     if result or reason ~= "no regional path" then break end
+    ::continue::
   end
   if not result then
     if reason == "no regional path" then

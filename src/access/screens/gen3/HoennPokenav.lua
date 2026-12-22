@@ -387,7 +387,7 @@ local function emeraldRead(shell, memo, state)
   -- A screen takes no button until its opening task has ended (the fade, the headers
   -- sliding in: Shell:update asks `busy(screenTask)`), though it is drawn before.  Its
   -- first words wait for that, so that they mean "ready": a press made on hearing the
-  -- Match Call list was dropped, and the first Down in the Pok\195\169nav's menu.
+  -- Match Call list was dropped, and the first Down in the main menu.
   if not sub.ready then
     local task = rawget(shell, "screenTask")
     if type(task) == "thread" and coroutine.status(task) ~= "dead" then return nil end

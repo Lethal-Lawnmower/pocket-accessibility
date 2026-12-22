@@ -64,7 +64,7 @@ With AUTO-WALK PUZZLES on, which is the default, auto-walk can do these for you.
 - **Cut and Surf (Red, Blue, Yellow):** these games only offer them from the party menu, so auto-walk uses them for you when the route needs them. Press A through the game's text.
 - **The Farfetch'd in Ilex Forest (Gold, Silver, Crystal):** auto-walk to it, press A once, then auto-walk again without moving, and it keeps after the bird. It learns by trying each side, so this can take a while. Press A through each "Kwaa!" message.
 - **Hoenn gyms (Ruby, Sapphire, Emerald):** Mauville and Mossdeep's switches, Fortree's spinning gates and Sootopolis's ice. Auto-walk works these out, but they've only been tested by script.
-- **Trick House (Ruby, Sapphire, Emerald):** most rooms work. Room 5 is a quiz, so that's yours. Room 7 doesn't work yet in Ruby or Sapphire.
+- **Trick House (Ruby, Sapphire, Emerald):** most rooms work. Room 5 is a quiz, so that's yours.
 
 Not everything is covered. If auto-walk says there's no route, the way may really be closed by the story.
 

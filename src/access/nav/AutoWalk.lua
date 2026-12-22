@@ -903,7 +903,10 @@ function AutoWalk.update(top)
     if overworld.map ~= walk.map then
       -- on a journey a new map is the next leg (FireRed's thin ice drops the
       -- player while the walk waits on the game's own script)
-      if walk.journey then return nextLeg() end
+      -- ...but not after a battle: a lost one carried the player to a Center,
+      -- and the journey is not walked again from there unasked (frlg_walkthrough, 2026-12-21:
+      -- the walk stayed on, silent, after "whited out" in Viridian Forest)
+      if walk.journey and not walk.battleSeen then return nextLeg() end
       return AutoWalk.stop("Auto walk stopped")
     end
     if walk.expectBattle and not walk.battleSeen then return end -- trainer still walking over

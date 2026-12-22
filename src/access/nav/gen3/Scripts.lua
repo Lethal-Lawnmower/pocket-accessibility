@@ -70,7 +70,7 @@ local BRANCH = { ["goto"] = true, goto_if = true, call = true, call_if = true }
 -- above are all within three).
 function Scripts.reach(key, maxDepth)
   maxDepth = maxDepth or 4
-  local summary = { ops = {}, specials = {}, stds = {}, flagsChecked = {}, flagsSet = {} }
+  local summary = { ops = {}, specials = {}, stds = {}, flagsChecked = {}, flagsSet = {}, varsSet = {} }
   local seen = {}
   local function walk(k, depth)
     if depth > maxDepth or type(k) ~= "string" or seen[k] then return end
@@ -89,6 +89,10 @@ function Scripts.reach(key, maxDepth)
           summary.flagsChecked[#summary.flagsChecked + 1] = tonumber(cmd.flag or cmd[1])
         elseif cmd.op == "setflag" or cmd.op == "clearflag" then
           summary.flagsSet[tonumber(cmd.flag or cmd[1]) or -1] = true
+        elseif cmd.op == "setvar" then
+          -- the value a script leaves in a variable (Victory Road's switches: 100, pressed)
+          local var, value = tonumber(cmd.var or cmd[1]), tonumber(cmd.value or cmd[2])
+          if var and value then summary.varsSet[var] = value end
         end
         if BRANCH[cmd.op] then walk(cmd.target or cmd[2] or cmd[1], depth + 1) end
       end

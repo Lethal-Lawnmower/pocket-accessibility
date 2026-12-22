@@ -431,7 +431,12 @@ local function lazyFlags()
     if supposed ~= nil then return supposed end
     return call(Flags.getFlag, Space.store, nil, id) == true
   end
-  local function var(id) return tonumber(call(Flags.getVar, Space.store, nil, id)) or 0 end
+  local function var(id)
+    -- a planned "what if this floor switch were pressed" (Navigation:pressedSwitchVars)
+    local supposed = World.supposedVars and World.supposedVars[id]
+    if supposed ~= nil then return supposed end
+    return tonumber(call(Flags.getVar, Space.store, nil, id)) or 0
+  end
   return flag, var
 end
 
