@@ -2629,8 +2629,9 @@ function Accessibility:completeContinuousRoute(pending, result, routeError)
       and math.abs(player.cellX - said.x) + math.abs(player.cellY - said.y) >= said.count
     if directiveKey ~= navigation.lastDirectiveKey or walkedOut then
       navigation.lastDirectiveKey = directiveKey
-      navigation.directiveSaid = count and player
-        and { x = player.cellX, y = player.cellY, count = count } or nil
+      -- ("Exit water up" is one step, and "1 up" after it shares its key)
+      navigation.directiveSaid = player
+        and { x = player.cellX, y = player.cellY, count = count or 1 } or nil
       output[#output + 1] = directive
       navigationEvent = navigationDirectivePayload(
         directive, directiveKey, finalResult, navigation)
