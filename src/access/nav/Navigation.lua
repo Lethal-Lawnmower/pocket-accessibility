@@ -2622,7 +2622,9 @@ function Accessibility:completeContinuousRoute(pending, result, routeError)
     local count = tonumber(directive:match("^(%d+) %a+$"))
     local player = pending.overworld and pending.overworld.player
     local said = navigation.directiveSaid
-    local walkedOut = directiveKey == navigation.lastDirectiveKey and count ~= nil
+    -- (also when what comes next has no count: "2 up" walked out on the water, then
+    -- "Exit water up", which shares the key; Victory Road B2F in Sapphire went silent)
+    local walkedOut = directiveKey == navigation.lastDirectiveKey
       and said ~= nil and player ~= nil
       and math.abs(player.cellX - said.x) + math.abs(player.cellY - said.y) >= said.count
     if directiveKey ~= navigation.lastDirectiveKey or walkedOut then
@@ -3084,7 +3086,21 @@ function Accessibility:resumeRegionalNavigation()
   -- The last pad of the way set the player down on the pad they asked for (pads come in
   -- pairs): that is the arrival.  The directions used to lead on past it (Mossdeep Gym,
   -- decision 81).
-  if self:landedOnAskedPad(navigation, self:worldForCommand()) then return true end
+  local here = self:worldForCommand()
+  if self:landedOnAskedPad(navigation, here) then return true end
+  -- The target is on this floor and can be walked to as the floor stands: that is the
+  -- last leg.  The planner, which does not see what the floor's switches have turned,
+  -- sent the player back through the pad they had just come out of ("Step off and back
+  -- on", Mossdeep Gym, decision 81).
+  if here and navigation.targetMapId == currentMapId(here) and navigation.targetGoals then
+    local okRoute, exists = pcall(require("src.access.nav.AutoWalk").routeExists, self, navigation.targetGoals)
+    if okRoute and exists then
+      return self:startRegionalLeg(navigation, {
+        final = true, goals = navigation.targetGoals,
+        appendInstructions = navigation.targetAppendInstructions,
+      })
+    end
+  end
   local leg = self:regionalNextLeg(navigation)
   if not leg then
     self.activeNavigation = nil

@@ -576,7 +576,20 @@ function Guided.poll(nav)
     puzzle.calm = (puzzle.calm or 0) + 1
     if puzzle.calm < CALM_FRAMES then return end
     puzzle.busy = nil
-    if puzzle.sign then puzzle.pressed = true end
+    local sign = puzzle.sign
+    if sign and sign.step then
+      -- a floor switch counts only when the player stands on it or the floor changed: a
+      -- battle on the way to it was counted as the press, and the directions ended with
+      -- "No switch on this floor opens the way" one step short (Trick House Puzzle 2 in
+      -- Ruby and Sapphire, where a trainer stands beside the first switch)
+      local player = overworld.player
+      if (player.cellX == sign.x and player.cellY == sign.y)
+         or stateOf(nav, overworld, puzzle.hidden) ~= puzzle.signState then
+        puzzle.pressed = true
+      end
+    elseif sign then
+      puzzle.pressed = true
+    end
     return nav:refreshActiveNavigation()
   end
   -- a floor switch stepped on with no text at all: the floor itself says so

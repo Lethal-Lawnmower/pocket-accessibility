@@ -1629,7 +1629,12 @@ function Navigation:routeOptionsFor(world, goals, policy)
   local goalSet = {}
   for _, goal in ipairs(goals) do goalSet[cellKey(goal.x, goal.y)] = true end
   local surfing = player.surfing == true
-  local canSurf = surfing or self:hmAllowed(world, "SURF", policy)
+  -- (surfing proves the party can Surf, but going back into the water after leaving it
+  -- is a field move like any other: counted from policy 2.  At policy 1 a player on the
+  -- water was given a long way round with a second Surf in it, where the route asked
+  -- from the shore a step earlier used the waterfall beside them, and the two answers
+  -- sent the player in and out of the water for ever: Victory Road B2F, decision 81)
+  local canSurf = self:hmAllowed(world, "SURF", policy) or (surfing and policy >= 2)
   local canCut = self:hmAllowed(world, "CUT", policy)
   local canSmash = self:hmAllowed(world, "ROCK_SMASH", policy)
   local canWaterfall = self:hmAllowed(world, "WATERFALL", policy)

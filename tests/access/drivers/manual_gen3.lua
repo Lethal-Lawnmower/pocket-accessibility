@@ -105,6 +105,12 @@ return function(game)
       local wanted = false
       if only then for part in only:gmatch("%S+") do wanted = wanted or id:find(part, 1, true) ~= nil end
       else for _, part in ipairs(fragments) do wanted = wanted or id:find(part, 1, true) ~= nil end end
+      -- Trick House Puzzle 5 is a quiz floor: the dolls' questions are menus the test
+      -- player does not answer, and a run sat in one until its time ran out
+      if not only and id:find("TRICK_HOUSE_PUZZLE5", 1, true) then
+        if wanted then U.log("RESULT", id, "SKIPPED: quiz floor, not walked by the test player") end
+        wanted = false
+      end
       if wanted then ids[#ids + 1] = id end
     end
   end
@@ -181,7 +187,8 @@ return function(game)
       end
     end)
     if not ok then U.log("FAIL", mapId, tostring(err)) end
-    U.log("MAPDONE", mapId)
+    -- (running totals, so a run that is stopped part way can still be counted)
+    U.log("MAPDONE", mapId, tally.manual .. " of " .. tally.walks)
     end
   end
   U.log("RESULT", "TOTAL", mode, tally.manual .. " of " .. tally.walks, "auto-only", tally.autoOnly, "neither", tally.neither)
