@@ -348,7 +348,8 @@ a screen reader is told. Nobody has listened to it.
 | Windows | Games list, first-run sounds notice, Credits, License, notices, Tools menu, message boxes, Mods (switch on and off, search, one real install, indexes), save editor (add, edit fields, drop-downs, save, undo, close question), Import ROM through the file dialog, Play and return, Exit. |
 | Package | 88.0 MiB zipped, 149.9 unpacked. Audit passed. All eleven games imported by the package: Gen 1 and 2 byte-identical to upstream's importer from source; in Gen 3 up to nine `manifest.lua` files differ only in line order, as they do between two source runs. All eleven booted for 600 frames, packaged, no traceback. |
 | Updater | Window and "no Linux download" answer from GitHub. Install step run on a copy: wrong checksum and wrong version refused, the good zip installed, programs still runnable, a player's own file kept. |
-| Not tested | Sounds download and import on Linux; a mod running in a packaged game; audible speech; another PC or distribution; Steam Deck. |
+| Sounds | The first-run download fetched and installed the pack (33 files). |
+| Not tested | Sounds import from a folder; a mod running in a packaged game; audible speech; another PC or distribution; Steam Deck. |
 
 ## Next
 

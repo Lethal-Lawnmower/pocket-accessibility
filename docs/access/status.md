@@ -278,7 +278,7 @@ and recorded in the topic file.
 - **Next:** the owner tries the package; Settings.
 
 **Linux (decision 79, 2026-12-21).** Launcher, updater and package built on branch `upstream-v0.4.20` and tested by
-script on a hidden desktop (`launcher.md`, "Linux"). Next: the owner tries the test build, then says whether the branch
+script on a hidden desktop (`launcher.md`, "Linux"). Next: the owner tries the test build (`PocketAccessibility-linux-test` in their Downloads, from `d25c5df0`, marked 0.0.4 so that a later release still updates it), then says whether the branch
 goes to `main`. Open: a machine without this PC's libraries, a Steam Deck above all, is untested; Game Mode there has no
 screen reader. The Windows programs share the edited sources: they compile, but were not run on Windows since.
 
