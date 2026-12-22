@@ -145,8 +145,8 @@ the Mystery Gift record is never created by reading.
 
 ## Known gaps
 
-- The copyright card is silent (an image); Gen 2 says a fixed copyright
-  line (agent choice).
+- The copyright card (an image) now says "Copyright Nintendo, Creatures inc., GAME FREAK inc.", as Gen 2's
+  (2026-12-21, agent choice; unit test, not heard). The years are only in the picture and are not said.
 - The cross-generation Union battle (`src/ui/g3u/Gen3Presenter.lua`):
   its messages and questions are read; its command and move menus are
   not (it keeps its own battle state, not the battle module's). Needs a

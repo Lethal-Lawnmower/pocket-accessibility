@@ -99,9 +99,14 @@ local function normalize(text, speakerNames)
   -- changing the visual text. Keep the bound conservative so an arbitrary
   -- prose colon is not rewritten.
   local clockTime = text:match("^[^:]*%d:%d") ~= nil
+  -- An object list line ("PC: 4 up 5 left", "TV: here") is a label and where it is, not
+  -- someone speaking: the colon stays, as on every other line of the list.
+  local way = text:match("^[^:]+:%s*%d+ (%l+)")
+  local position = way == "up" or way == "down" or way == "left" or way == "right"
+    or text:match("^[^:]+:%s*here%f[%A]") ~= nil
   text = text:gsub("^([^:]+):%s*", function(prefix)
     -- v0.3.98: a clock time ("10:00 AM", Gen 2's Q) is not a speaker label
-    if clockTime then return nil end
+    if clockTime or position then return nil end
     -- Canonical speaker tags are uppercase. Requiring that form protects
     -- semantic labels such as "Mod House:" and "Enemy health:", whose colon
     -- conveys useful navigation structure.

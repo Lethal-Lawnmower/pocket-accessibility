@@ -1958,6 +1958,14 @@ Navigation.journeyWaitsForLanding = true
 function Navigation:routeNeeds(goals)
   local world = self:worldForCommand()
   if not world then return nil end
+  -- A way there with everyone where they stand: no one is in it.  The way planned with
+  -- people set aside is the shortest, and walks through whoever stands nearest: Lavaridge
+  -- Gym's guide by the door was named for holes the player can simply walk to.
+  local okPlain, plain = pcall(self.routeOptionsFor, self, world, goals, 2)
+  if okPlain and plain then
+    local okWay, way = pcall(Pathfinder.find, plain)
+    if okWay and way and type(way.steps) == "table" then return nil end
+  end
   self.routeIgnoringPeople = true
   local ok, options = pcall(self.routeOptionsFor, self, world, goals, 2)
   self.routeIgnoringPeople = nil

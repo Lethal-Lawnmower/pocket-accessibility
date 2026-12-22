@@ -17,13 +17,14 @@ local Boot = {}
 local rom, say, sentences, position = H.rom, H.say, H.sentences, Common.position
 
 -- src/ui/game3/rse/intro_emerald.lua, src/ui/game3/rs/intro.lua: any of A,
--- START, SELECT skips.  The copyright card and the scenes are images.
+-- START, SELECT skips.  The copyright card and the scenes are images; the
+-- card comes first and its company names are said (Menus.COPYRIGHT).
 Boot.intro = {
   matches = Common.matcher("hoenn_intro"),
   poll = function(_, memo)
     if memo.said then return nil end
     memo.said = true
-    return "Intro. Press start to skip.", false
+    return sentences({ Menus.COPYRIGHT, "Intro. Press start to skip." }), false
   end,
 }
 

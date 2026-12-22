@@ -363,13 +363,21 @@ local function speakerLabel(label, actor, def, gfx, opts)
   return name
 end
 
+local lastNaming = nil
 function Snapshot.objectLabel(actor, opts)
   local label, item = sheetLabel(actor, opts)
   if not label or item or label == GFX_LABELS.ITEM_BALL then return label, item end
   local def = type(actor.def) == "table" and actor.def or {}
   local gfx = resolvedGraphics(actor, def)
   if gfx == nil or Snapshot.isThing(actor) then return label, item end
-  return speakerLabel(label, actor, def, gfx, opts or {}), item
+  -- a caller with no map table of its own ("Blocked by ...") names people as the list did
+  opts = opts or {}
+  if type(opts.maps) == "table" then
+    lastNaming = { maps = opts.maps, playerName = opts.playerName, rivalName = opts.rivalName }
+  elseif lastNaming then
+    opts = lastNaming
+  end
+  return speakerLabel(label, actor, def, gfx, opts), item
 end
 
 local function projectActor(actor, opts)

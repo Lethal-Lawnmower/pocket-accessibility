@@ -211,13 +211,20 @@ end
 -- name and logo, then the fight scenes, all images.  A, START or SELECT
 -- skip it only once `phase` is "intro" (IntroMovie:update), so the hint is
 -- said then; "GAME FREAK presents" when the name is revealed (callback
--- GF_RevealName).  The copyright card is an image with no text to read.
+-- GF_RevealName).  The copyright card is an image: its three company names
+-- are said as on the Gen 2 card (gen2/Menus.lua), the years left out, since
+-- they exist only in the picture.
+Menus.COPYRIGHT = "Copyright Nintendo, Creatures inc., GAME FREAK inc."
 Menus.intro = {
   matches = Common.matcher("intro"),
   poll = function(state, memo)
     local movie = state.key
     if type(movie) ~= "table" or movie.isDone then return nil end
     local parts = {}
+    if movie.phase == "copyright" and not memo.copyright then
+      memo.copyright = true
+      parts[#parts + 1] = Menus.COPYRIGHT
+    end
     if movie.phase == "intro" and not memo.skippable then
       memo.skippable = true
       parts[#parts + 1] = "Intro. Press start to skip."

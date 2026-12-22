@@ -62,7 +62,9 @@ local IntroMovie = require("src.ui.game3.intro_movie")
 local movie = setmetatable({ phase = "copyright", isDone = false }, IntroMovie)
 game.boot = { phase = "intro", introMovie = movie }
 update()
-eq(count(), 0, "copyright card is an image: nothing said")
+eq(last(), "Copyright Nintendo, Creatures inc., GAME FREAK inc.", "copyright card's companies")
+update(3)
+eq(count(), 1, "copyright card said once")
 movie.phase, movie.ptr = "intro", { cb = "Init" }
 update()
 eq(last(), "Intro. Press start to skip.", "intro hint once skipping works")
@@ -70,7 +72,7 @@ eq(lastInterrupt(), false, "boot lines queue")
 movie.ptr.cb = "GF_RevealName"
 update(2)
 eq(last(), "GAME FREAK presents.", "GAME FREAK name revealed")
-eq(count(), 2, "each intro line once")
+eq(count(), 3, "each intro line once")
 
 local Title = require("src.ui.game3.title_screen")
 require("src.ui.game3.boot")

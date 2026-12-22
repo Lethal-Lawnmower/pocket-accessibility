@@ -210,6 +210,11 @@ Run in game by driver, silent, unless a line says otherwise; nobody has heard it
   the way, and the unit check passes, but in game (probe `batch_em10`) the four holes still say "Blocked by Man": the
   sentence comes from somewhere else (a second try, the same order in `journeyBlocker`, changed nothing and was not
   kept). Not solved.
+  **Solved 2026-12-21:** the sentence came from the journey's first leg. The four holes are reached through B1F, and
+  `routeNeeds` was asked about the first hole on that way (8,9), which the player can walk to; planned with people
+  set aside, the shortest way there passes through the guide. `routeNeeds` now answers nil when a way exists with
+  everyone standing, and the journey's own search names who it cannot do without: "Blocked by a hidden trainer",
+  as Ruby (Emerald probe from 12,17, all 20 holes: 16 walked, 4 say it).
 - **Route 124's east edge from the treasure hunters' door** gave "Could not plan a route ... in time" in agent
   parity's sweep (Emerald and Ruby). Asked again from that door (probe `batch_em9`): "Not from here: this part is
   reached from Route 125", in 0.04 seconds; not reproduced, so most likely the sweep's 25-frame wait.

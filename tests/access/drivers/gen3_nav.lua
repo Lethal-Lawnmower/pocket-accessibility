@@ -108,6 +108,7 @@ return function(game)
     U.log("SPEEDS", table.concat(seen, ","))
     L.check(speeds["200"] == true, "auto-walk ran at 200X")
     L.check(said:find("Arrived at South connection", 1, true) ~= nil, "200X walk arrived at the south edge")
+    L.check(said:find("Walk down to cross", 1, true) ~= nil, "the arrival says which step crosses the edge")
   end
   block.accessAutoWalkSpeed = nil
   L.check(game:logicSpeed() ~= 200, "game speed handed back after the walk")

@@ -292,8 +292,13 @@ Findings open:
   tells the player to find MR. BRINEY.
 - In Emerald's forced Match Call lesson the first A on MR. STONE is not taken and nothing is said; a second A
   works. The first Down after the PokéNav opens is also lost. Cause not traced.
-- Smaller: gender menu presses are lost while the picture slides; arriving at a connection gives no hint that one
-  more step crosses it; Misc items read with a comma ("PC, 1 up 7 left") where other categories use a colon.
+- Smaller: gender menu presses are lost while the picture slides (open). **Fixed 2026-12-21, all generations:**
+  arriving at a connection now ends "Walk left to cross" (the key that steps over that edge; `AutoWalk.lua`,
+  `gen3_nav` and Crystal's `gen2_nav` logs); a list line whose label is all capitals ("PC", "TV") was taken for a
+  speaker's name and given a comma, and now keeps its colon ("PC: 4 up 5 left"; `normalize` in
+  `nav/Navigation.lua`, read in an Emerald probe's log).
+- **Fixed 2026-12-21:** the copyright card's three companies are said when the intro opens, as Gen 2's card
+  (`Menus.COPYRIGHT`; unit test for FireRed's, Hoenn's by source read only).
 
 ## Verification
 

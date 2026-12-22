@@ -448,6 +448,8 @@ function AutoWalk.start(nav, game, adapter, opts)
     -- a turn towards a boulder would push it (settleAtTarget)
     pushable = tostring(item.label):lower():find("boulder", 1, true) ~= nil,
     quiet = opts.quiet,
+    -- a map edge is walked to, not through: the arrival says which step crosses it
+    edge = item.type == "connection" and item.direction or nil,
     areaSelection = item.type == "area" and item.id or nil,
     areaFilter = item.type == "area" and nav.browseFilter or nil,
     -- the map a warp target leads to: reaching it is the arrival even when
@@ -560,6 +562,9 @@ function AutoWalk.routeExists(nav, goals)
   return (findRoute(nav, goals)) ~= nil
 end
 
+-- The key that steps over each edge of a map.
+local EDGE_STEP = { north = "up", south = "down", west = "left", east = "right" }
+
 local function arrivalText()
   noteArrival()
   if walk.quiet then return nil end
@@ -575,6 +580,8 @@ local function arrivalText()
     local hint = walk.interaction[tostring(goal.x) .. "," .. tostring(goal.y)]
     if hint then text = text .. ". " .. tostring(hint) end
   end
+  local step = EDGE_STEP[walk.edge]
+  if step then text = text .. ". Walk " .. step .. " to cross" end
   return text
 end
 
