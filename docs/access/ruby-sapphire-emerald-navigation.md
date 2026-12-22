@@ -390,9 +390,10 @@ because the game's tide follows the clock (`UpdateShoalTideFlag`); low tide arri
 
 How spoken directions lead through puzzles is in `navigation.md`. Run in game by script, silent, off-screen; nothing heard, no owner test.
 `drivers/manual_gen3.lua` on the puzzle maps (Emerald 135, Ruby and Sapphire 122), by hand first and by
-auto-walk where that fails: Emerald 221 of 265 by hand, Ruby 197 of 243, Sapphire 197 of 243. Those whole
-runs were made before the last fixes; the maps those fixes touch were run again after them: Victory Road
-and Trick House Puzzle 2 in Ruby 15 of 15, Victory Road in Sapphire 14 of 14, Mossdeep Gym in Emerald 5 of 5.
+auto-walk where that fails: Emerald 221 of 265 by hand, Ruby 197 of 243, both before the last fixes; the
+maps those fixes touch were run again after them: Victory Road and Trick House Puzzle 2 in Ruby 15 of 15,
+Victory Road, Mossdeep Gym and Abandoned Ship Rooms2 in Emerald 22 of 23. Sapphire's whole run on the final
+code: 202 of 243, with 2 by auto-walk only and 39 by neither.
 
 - By auto-walk only after that: the Cycling Road gates (no bike in the test: both walks end on the same
   cell, and the game's "come back with a BIKE" comes each time) and Abandoned Ship Rooms2 1F in Emerald

@@ -359,8 +359,8 @@ screen reader. The Windows programs share the edited sources: they compile, but 
   (`navigation.md`, "Spoken directions through puzzles"). By ear: Hoenn's floor switches sounded as plain
   floor and now have the switch sound and name; the step onto any floor switch plays it.
   Test player pressing only what K says, silent, off-screen: Red 25 of 30, Blue 25, Yellow 24; Gold 28 of 33,
-  Silver 28, Crystal 27 of 32; FireRed 310 of 339, LeafGreen 310; Emerald 221 of 265, Ruby 197 of 243,
-  Sapphire 197 (the Hoenn runs before the last fixes; the fixed maps passed when run again). Nearly every miss
+  Silver 28, Crystal 27 of 32; FireRed 310 of 339, LeafGreen 310; Emerald 221 of 265, Ruby 197 of 243
+  (both before the last fixes; the fixed maps passed when run again), Sapphire 202 of 243 on the final code. Nearly every miss
   is one both walks share and say why (a key, a bike, Flash, a quiz, someone in the way). What is left is in
   each game's navigation file. Unit tests pass (gen1_nav 21, gen2_nav 159, gen3_nav 261, auto_walk 64).
   **Level: run in game by script; nothing heard.** Next: the owner's ear on the new wording and the switch
