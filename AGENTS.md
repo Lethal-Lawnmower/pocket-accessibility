@@ -44,7 +44,9 @@ on our own fork. Everything outside our folders is upstream code.
   (`env -u DISPLAY -u WAYLAND_DISPLAY ...`), so a missed setting fails instead of
   opening a window. Anything that needs a real display (the launcher) runs on a
   virtual one (`kwin_wayland --virtual`) with a private D-Bus session
-  (`dbus-run-session`). A visible window only when the owner asked to try something.
+  (`dbus-run-session`) and its own `XDG_RUNTIME_DIR` (without that a test can
+  replace the desktop's accessibility bus socket, and new programs go silent
+  until the next login). A visible window only when the owner asked to try something.
   Silent mode never opens Prism (`docs/access/speech.md`).
 
 ## Owner
