@@ -2718,7 +2718,11 @@ function Accessibility:advancePendingRoute(pending, result, routeError)
      and pending.navigation.targetMapId and not pending.isRegionalLeg then
     if self:blockedWarpEntrance(pending.navigation) then
       self.activeNavigation = nil
-      return self:announceManual({ "Entrance is currently blocked" })
+      -- who stands in it, where the game's coordinator can tell (a trainer who walked up
+      -- for a battle and stays in front of the door: Abandoned Ship, decision 81)
+      local who = type(self.unreachableReason) == "function" and self:unreachableReason(pending.goals) or nil
+      return self:announceManual({ type(who) == "string" and who:find("^Blocked by") and who
+        or "Entrance is currently blocked" })
     end
   end
   while not result and routeError == "no path" and pending.routePolicy < 3 do
