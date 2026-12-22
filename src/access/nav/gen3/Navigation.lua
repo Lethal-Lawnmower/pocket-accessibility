@@ -1994,11 +1994,41 @@ function Navigation:routeNeeds(goals)
   return nil
 end
 
+-- Spoken directions through spinning gates (decision 81): the same search auto-walk uses
+-- (plannedRoute), kept while the player walks along it, since it is a search over where
+-- every gate points and the directions ask again on every step.
+function Navigation:gateRouteRequest(world, goals)
+  local player = world.player
+  local parts = {}
+  for _, goal in ipairs(goals) do parts[#parts + 1] = goal.x .. "," .. goal.y end
+  local key = tostring(world.map) .. ":" .. table.concat(parts, " ")
+  local kept = self.gateRoute
+  if kept and kept.key == key then
+    local steps, px, py = kept.result.steps, player.cellX, player.cellY
+    -- the step just walked comes off; anything else means the player left the route
+    if steps[1] and steps[1].x == px and steps[1].y == py then table.remove(steps, 1) end
+    local goal = kept.result.goal
+    if (steps[1] and steps[1].fromX == px and steps[1].fromY == py)
+       or (not steps[1] and goal and goal.x == px and goal.y == py) then
+      kept.result.cost = #steps
+      return { planned = true, result = kept.result }, world
+    end
+  end
+  self.gateRoute = nil
+  local handled, result, reason = self:plannedRoute(goals)
+  if not handled then return nil, "Spinning gates here: use auto walk" end
+  if not result then
+    return { planned = true, error = (reason == nil or reason == "No path") and "no path" or reason }, world
+  end
+  self.gateRoute = { key = key, result = result }
+  return { planned = true, result = result }, world
+end
+
 function Navigation:worldRouteRequest(goals, policy)
   local world, reason = self:worldForCommand()
   if not world then return nil, reason end
   -- the route depends on how the gates stand: say so, not a route that ignores them
-  if gatePuzzle(world) then return nil, "Spinning gates here: use auto walk" end
+  if gatePuzzle(world) then return self:gateRouteRequest(world, goals) end
   return self:routeOptionsFor(world, goals, policy)
 end
 

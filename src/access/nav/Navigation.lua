@@ -27,6 +27,7 @@ local Collision = require("src.world.Collision")
 local CutTrees = require("src.access.nav.CutTrees")
 local FieldDefaults = require("src.world.FieldDefaults")
 local Map = require("src.world.Map")
+local GuidedPuzzle = require("src.access.nav.GuidedPuzzle")
 local Pathfinder = require("src.access.nav.Pathfinder")
 local RegionalPathfinder = require("src.access.nav.RegionalPathfinder")
 local PuzzleAssistance = require("src.access.nav.PuzzleAssistance")
@@ -456,6 +457,16 @@ end
 -- Callers that build a bare table and call these methods directly (several
 -- suites do, deliberately, to test one method in isolation) never run new(),
 -- so the injected module has to degrade to the shared one rather than nil-index.
+-- A coordinator may hand back a route it has planned itself (Hoenn's spinning gates, where
+-- the way depends on how the gates stand): { planned = true, result = ..., error = ... }
+-- stands in for search options.
+local function routeTask(options)
+  if type(options) == "table" and options.planned then
+    return { step = function() return true, options.result, options.error end }
+  end
+  return Pathfinder.start(options, { yieldEvery = 128 })
+end
+
 local function puzzleModule(self)
   return (type(self) == "table" and self.puzzleAssistance) or PuzzleAssistance
 end
@@ -2592,6 +2603,10 @@ end
 -- navigation session and is restored as soon as the required switch changes
 -- state. This is guidance only: no movement or puzzle mutation occurs here.
 function Accessibility:updatePuzzleDetour(navigation, overworld, allowStart)
+  -- a detour through boulders or switches that GuidedPuzzle.lua runs (decision 81)
+  if navigation.puzzle and navigation.puzzle.kind then
+    return GuidedPuzzle.update(self, navigation, overworld)
+  end
   local function restoreOriginal()
     if not navigation.puzzle then return end
     navigation.goals = navigation.puzzle.originalGoals
@@ -2681,7 +2696,7 @@ function Accessibility:advancePendingRoute(pending, result, routeError)
       return self:completePendingRoute(pending, nil, overworldOrReason)
     end
     pending.overworld = overworldOrReason
-    local task, taskError = Pathfinder.start(options, { yieldEvery = 128 })
+    local task, taskError = routeTask(options)
     if not task then
       return self:completePendingRoute(pending, nil, taskError or "No path")
     end
@@ -2698,14 +2713,41 @@ function Accessibility:advancePendingRoute(pending, result, routeError)
      and self:updatePuzzleDetour(pending.navigation, pending.overworld, true) then
     return self:refreshActiveNavigation()
   end
+  -- boulders or switches in the way: the directions lead through them (GuidedPuzzle.lua)
+  local guidedReason
+  if not result and routeError == "no path" and pending.continuous
+     and pending.navigation and not pending.navigation.puzzle
+     and not pending.navigation.journey and pending.overworld then
+    local started
+    started, guidedReason = GuidedPuzzle.start(self, pending.navigation, pending.overworld)
+    if started then return self:refreshActiveNavigation() end
+  end
   if not result and routeError == "no path" then
     -- a coordinator may know what is missing that the policies here do not
     -- (Gen 3: "Needs Mach Bike", as auto-walk says it)
     local reason = not (pending.navigation and pending.navigation.puzzle)
       and type(self.unreachableReason) == "function" and self:unreachableReason(pending.goals) or nil
-    routeError = pending.navigation and pending.navigation.puzzle
+    -- (Gen 1 has routeNeeds only: "Behind doors the quiz machines open", "Blocked by ...")
+    if not reason and not (pending.navigation and pending.navigation.puzzle)
+       and type(self.unreachableReason) ~= "function" and type(self.routeNeeds) == "function" then
+      local ok, needs = pcall(self.routeNeeds, self, pending.goals)
+      reason = ok and needs or nil
+    end
+    local inPuzzle = pending.navigation and pending.navigation.puzzle
+    if inPuzzle and inPuzzle.kind then
+      -- the next push or switch cannot be walked to: plan again once, then give up
+      if not inPuzzle.replanned then
+        inPuzzle.replanned, inPuzzle.replan, inPuzzle.sign = true, true, nil
+        if GuidedPuzzle.update(self, pending.navigation, pending.overworld) then
+          return self:refreshActiveNavigation()
+        end
+      end
+      GuidedPuzzle.restore(pending.navigation)
+      inPuzzle = nil
+    end
+    routeError = inPuzzle
       and "Cannot reach the next safe boulder pushing position"
-      or reason or "Cannot reach yet"
+      or guidedReason or reason or "Cannot reach yet"
   end
   -- the Pathfinder's own codes ("time limit exceeded") were spoken as they were
   if not result and (routeError == "time limit exceeded" or routeError == "node limit exceeded") then
@@ -2728,7 +2770,7 @@ function Accessibility:startWorldRoute(goals, appendInstructions, commandId,
   if tooDark then return self:announceManual({ tooDark }) end
   local options, overworldOrReason = self:worldRouteRequest(goals, 1)
   if not options then return self:announceManual({ overworldOrReason }) end
-  local task, taskError = Pathfinder.start(options, { yieldEvery = 128 })
+  local task, taskError = routeTask(options)
   if not task then return self:announceManual({ taskError or "No path" }) end
   local pending = {
     task = task,
@@ -2875,7 +2917,7 @@ function Accessibility:refreshActiveNavigation()
     self.activeNavigation = nil
     return self:announceManual({ reason or "Cannot reach yet" })
   end
-  local task, taskError = Pathfinder.start(options, { yieldEvery = 128 })
+  local task, taskError = routeTask(options)
   if not task then
     self.activeNavigation = nil
     return self:announceManual({ taskError or "Cannot reach yet" })
@@ -2899,7 +2941,7 @@ function Accessibility:startRegionalLeg(navigation, leg)
   if not overworld then return false, reason end
   local options, routeReason = self:worldRouteRequest(leg.goals, 1)
   if not options then return false, routeReason end
-  local task, taskError = Pathfinder.start(options, { yieldEvery = 128 })
+  local task, taskError = routeTask(options)
   if not task then return false, taskError end
 
   navigation.journey = true
@@ -2969,7 +3011,7 @@ end
 
 function Accessibility:updatePendingRoute()
   local pending = self.pendingRoute
-  if not pending then return end
+  if not pending then return GuidedPuzzle.poll(self) end
   local overworld = self:worldForCommand()
   if not overworld and pending.continuous
      and pending.navigation == self.activeNavigation then

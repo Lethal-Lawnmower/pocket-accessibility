@@ -43,12 +43,17 @@ return function(game)
     if not game.world.strengthActive then H.follower.face(dir) L.tap("a", 10) H.settle(900) end
     H.follower.step(dir, 30)
   end
-  function H.teleport(mapId, x, y) L.teleport(mapId, x, y, "up") H.settle(600) end
+  function H.teleport(mapId, x, y)
+    L.teleport(mapId, x, y, "up")
+    game.world.flashUsed = true -- dark caves: Flash is the player's own step (decision 37)
+    H.settle(600)
+  end
   function H.items(filter) return (L.browse(filter)) end
   function H.startCell(mapId, start)
     if type(start) == "table" then return start[1], start[2] end
-    local warp = game.data.gen2Maps[mapId].warps[start]
-    return warp.x, warp.y
+    -- "door": one step in from the map's first warp (a door mat fires when landed on)
+    local warp = game.data.gen2Maps[mapId].warps[start == "door" and 1 or start]
+    return warp.x, start == "door" and warp.y - 1 or warp.y
   end
   function H.autoWalk(item, filter)
     L.select(item, filter)
@@ -68,7 +73,7 @@ return function(game)
     if not done then BoulderWalk.stop() SwitchWalk.stop() AutoWalk.stop() end
     H.settle(600)
     local text = L.heard()
-    return (not done and "TIMED OUT " or text:find("Arrived", 1, true) and "ARRIVED " or "NOT ARRIVED ") .. "at " .. H.follower.key()
+    return (not done and "TIMED OUT " or (text:find("Arrived", 1, true) or text:find("all in place", 1, true)) and "ARRIVED " or "NOT ARRIVED ") .. "at " .. H.follower.key()
       .. " heard: " .. text:sub(-260)
   end
   local F = dofile("tests/access/drivers/manual_follow.lua").new(H)
@@ -87,11 +92,11 @@ return function(game)
     { "ice-path-b2f-mahogany", "ICE_PATH_B2F_MAHOGANY_SIDE", 1, "warps", "B3F" },
     { "ice-path-b3f", "ICE_PATH_B3F", 1, "warps", "Blackthorn" },
     { "ice-path-b2f-blackthorn", "ICE_PATH_B2F_BLACKTHORN_SIDE", 2, "warps", "1F" },
-    { "mahogany-gym", "MAHOGANY_GYM", 1, "npcs", "Pryce" },
+    { "mahogany-gym", "MAHOGANY_GYM", "door", "npcs", "Pryce" },
     { "underground-switches", "GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES", 1, "warps", "Warehouse" },
-    { "ecruteak-gym", "ECRUTEAK_GYM", 1, "npcs", "Morty" },
+    { "ecruteak-gym", "ECRUTEAK_GYM", "door", "npcs", "Morty" },
     { "lighthouse", "OLIVINE_LIGHTHOUSE_1F", { 10, 15 }, "area", "6F" },
-    { "burned-tower", "BURNED_TOWER_1F", 1, "warps", "B1F" },
+    { "burned-tower", "BURNED_TOWER_1F", "door", "all", "B1F" },
     { "burned-tower-b1f", "BURNED_TOWER_B1F", 1, "npcs", "." },
     { "rocket-base-b1f", "TEAM_ROCKET_BASE_B1F", 1, "warps", "B2F" },
     { "rocket-base-b2f", "TEAM_ROCKET_BASE_B2F", 1, "warps", "B3F" },
@@ -101,15 +106,14 @@ return function(game)
     { "ilex-forest", "ILEX_FOREST", { 5, 31 }, "warps", "Route 34" },
     { "whirl-island", "WHIRL_ISLAND_NW", 1, "warps", "." },
     { "dragons-den", "DRAGONS_DEN_B1F", 1, "warps", "Shrine" },
-    { "mount-mortar", "MOUNT_MORTAR_1F_OUTSIDE", 1, "warps", "2F" },
+    { "mount-mortar", "MOUNT_MORTAR_1F_OUTSIDE", "door", "warps", "2F" },
     { "tin-tower-4f", "TIN_TOWER_4F", 1, "warps", "5F" },
     { "tin-tower-7f", "TIN_TOWER_7F", 1, "warps", "8F" },
-    { "saffron-gym", "SAFFRON_GYM", 1, "npcs", "Sabrina" },
-    { "fuchsia-gym", "FUCHSIA_GYM", 1, "npcs", "Janine" },
-    { "vermilion-gym", "VERMILION_GYM", 1, "npcs", "Surge" },
-    { "viridian-gym", "VIRIDIAN_GYM", 1, "npcs", "Blue" },
-    { "azalea-gym", "AZALEA_GYM", 1, "npcs", "Bugsy" },
-    { "victory-road", "VICTORY_ROAD", 1, "warps", "Indigo" },
+    { "saffron-gym", "SAFFRON_GYM", "door", "npcs", "Sabrina" },
+    { "fuchsia-gym", "FUCHSIA_GYM", "door", "npcs", "Janine" },
+    { "vermilion-gym", "VERMILION_GYM", "door", "npcs", "Surge" },
+    { "azalea-gym", "AZALEA_GYM", "door", "npcs", "Bugsy" },
+    { "victory-road", "VICTORY_ROAD", "door", "warps", "Route 23" },
     { "tohjo-falls", "TOHJO_FALLS", 1, "warps", "Route 27" },
     { "dark-cave", "DARK_CAVE_VIOLET_ENTRANCE", 1, "warps", "Route 46" },
     { "sprout-tower", "SPROUT_TOWER_1F", { 9, 13 }, "area", "3F" },

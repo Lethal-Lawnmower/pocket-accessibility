@@ -30,6 +30,8 @@ function M.parse(line)
   dir = line:match("^Continue (%a+) to ")
   dir = ALIAS[dir] or dir
   if dir and DIRS[dir] then return "leave", dir, 1 end
+  dir = line:match("^Face (%a+) and press A")
+  if dir and DIRS[dir] then return "press", dir, 0 end
   dir = line:match("^Face (%a+) and ")
   if dir and DIRS[dir] then return "face", dir, 0 end
   dir = line:match("[Pp]ush[^;]- (%a+)$") or line:match("[Pp]ush (%a+)")
@@ -176,6 +178,13 @@ function M.new(H)
           c.left = 0
           res.pushes = res.pushes + 1
           if H.push then H.push(c.dir, c.line) else F.step(c.dir, 30) end
+        elseif c.kind == "press" then
+          c.left = 0
+          res.presses = (res.presses or 0) + 1
+          F.face(c.dir)
+          H.tap("a", 8)
+          U.wait(6)
+          H.settle(1500)
         elseif c.kind == "face" then
           c.left = 0
           F.face(c.dir)
@@ -207,7 +216,7 @@ function M.new(H)
     for i = math.max(1, #res.heard - 5), #res.heard do tail[#tail + 1] = res.heard[i] end
     return (res.arrived and "ARRIVED" or res.mapChanged and "LEFT MAP" or "NOT ARRIVED")
       .. " steps=" .. res.steps .. " asked again=" .. res.restarts .. " field moves=" .. res.fieldMoves
-      .. " pushes=" .. res.pushes .. " at " .. tostring(res.at)
+      .. " pushes=" .. res.pushes .. " presses=" .. (res.presses or 0) .. " at " .. tostring(res.at)
       .. (res.reason and (" reason: " .. res.reason) or "") .. " heard: " .. table.concat(tail, " / ")
   end
 

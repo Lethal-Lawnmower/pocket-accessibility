@@ -118,7 +118,7 @@ return function(game)
     if stuck then BoulderWalk.stop() SwitchWalk.stop() AutoWalk.stop() end
     for _ = 1, 120 do if not game.overworld.transitioning then break end U.wait(1) end
     local text = H.heard()
-    return (stuck and "TIMED OUT " or text:find("Arrived", 1, true) and "ARRIVED " or "NOT ARRIVED ") .. "at " .. F.key()
+    return (stuck and "TIMED OUT " or (text:find("Arrived", 1, true) or text:find("all in place", 1, true)) and "ARRIVED " or "NOT ARRIVED ") .. "at " .. F.key()
       .. " heard: " .. text:sub(-260)
   end
 
