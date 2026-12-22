@@ -38,6 +38,14 @@ on our own fork. Everything outside our folders is upstream code.
   `tests/access/drivers/isolated.lua` (`ISOLATED_DRIVER=<driver>`), which
   minimises the window and ignores real input, so the game never takes the
   owner's keystrokes and a real key never stops a scripted walk.
+- **Scripted runs open no window on the owner's desktop** (owner, 2026-12-21: a new
+  window takes focus and disturbs the screen reader). On Linux run them with
+  `SDL_VIDEODRIVER=offscreen` and with `DISPLAY` and `WAYLAND_DISPLAY` unset
+  (`env -u DISPLAY -u WAYLAND_DISPLAY ...`), so a missed setting fails instead of
+  opening a window. Anything that needs a real display (the launcher) runs on a
+  virtual one (`kwin_wayland --virtual`) with a private D-Bus session
+  (`dbus-run-session`). A visible window only when the owner asked to try something.
+  Silent mode never opens Prism (`docs/access/speech.md`).
 
 ## Owner
 
