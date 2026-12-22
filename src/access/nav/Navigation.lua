@@ -462,7 +462,7 @@ end
 -- stands in for search options.
 local function routeTask(options)
   if type(options) == "table" and options.planned then
-    return { step = function() return true, options.result, options.error end }
+    return { step = function() return true, options.result, options.error end, cancel = function() end }
   end
   return Pathfinder.start(options, { yieldEvery = 128 })
 end
@@ -2381,6 +2381,7 @@ function Accessibility:stopNavigation(announce)
     hadNavigation = true
   end
   self.activeNavigation = nil
+  self.guidedRemote = nil -- (GuidedPuzzle.lua: a switch on another floor was being walked to)
   if hadNavigation then
     self:emitSemantic("navigation.stopped", {
       announced = announce == true,
@@ -2906,8 +2907,28 @@ function Accessibility:refreshActiveNavigation()
     self.activeNavigation = nil
     return false
   end
+  -- A warp that lands on its own map (a teleport pad) changes no map, so nothing ended
+  -- the directions: they led back to the pad for ever.  The player stood at the pad and
+  -- is now somewhere else on the map: that was the warp.
+  local seen = navigation.lastSeenCell
+  if seen and navigation.targetType == "warp" and not navigation.puzzle and not navigation.journey then
+    local player = overworld.player
+    if math.abs(player.cellX - seen.x) + math.abs(player.cellY - seen.y) > 1 then
+      for _, goal in ipairs(navigation.goals or {}) do
+        if math.abs(goal.x - seen.x) + math.abs(goal.y - seen.y) <= 1
+           and math.abs(goal.x - player.cellX) + math.abs(goal.y - player.cellY) > 1 then
+          self.activeNavigation = nil
+          self:emitSemantic("navigation.arrived", { text = "Arrived at destination",
+            targetId = navigation.targetId, targetLabel = navigation.targetLabel, action = "arrived" })
+          return self:announceManual({ "Arrived at destination" })
+        end
+      end
+    end
+  end
   if navigation.puzzle then
     self:updatePuzzleDetour(navigation, overworld, false)
+    -- the detour may have handed over to a walk to another floor (GuidedPuzzle.lua)
+    if self.activeNavigation ~= navigation then return false end
   end
 
   self:noteRouteDeviation(navigation, overworld)

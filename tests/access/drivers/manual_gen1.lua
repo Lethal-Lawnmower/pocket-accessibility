@@ -67,8 +67,8 @@ return function(game)
     return done
   end
   function H.push(dir, line)
-    if line:find("Use Strength", 1, true) then H.nav():startStrength(game.overworld) H.settle(600) end
-    H.follower.step(dir, 30)
+    if not game.overworld.strengthActive then H.nav():startStrength(game.overworld) H.settle(600) end
+    H.follower.pushOnce(dir)
   end
   local F = dofile("tests/access/drivers/manual_follow.lua").new(H)
   H.follower = F
@@ -126,11 +126,14 @@ return function(game)
   local cases = {
     { "wardens", "WARDENS_HOUSE", 1, "objects", "Rare Candy" },
     { "vr1-ladder", "VICTORY_ROAD_1F", 1, "warps", "2F", function() save.flags.EVENT_VICTORY_ROAD_1_BOULDER_ON_SWITCH = nil end },
-    { "vr1-switch", "VICTORY_ROAD_1F", 1, "objects", "Pressure Switch", function() save.flags.EVENT_VICTORY_ROAD_1_BOULDER_ON_SWITCH = nil end },
-    { "vr2-switch", "VICTORY_ROAD_2F", 1, "objects", "Pressure Switch" },
-    { "vr3-switch", "VICTORY_ROAD_3F", 1, "objects", "Pressure Switch" },
-    { "seafoam1-hole", "SEAFOAM_ISLANDS_1F", 1, "objects", "Hole 1" },
-    { "seafoamb1-hole", "SEAFOAM_ISLANDS_B1F", 1, "objects", "Hole 1" },
+    { "vr1-hints", "VICTORY_ROAD_1F", 1, "hints", nil, function() save.flags.EVENT_VICTORY_ROAD_1_BOULDER_ON_SWITCH = nil end },
+    { "vr3-hints", "VICTORY_ROAD_3F", 1, "hints" },
+    { "vr2-hints", "VICTORY_ROAD_2F", 1, "hints" },
+    { "vr2-ladder", "VICTORY_ROAD_2F", 1, "warps", "3F" },
+    { "seafoam1-hints", "SEAFOAM_ISLANDS_1F", 1, "hints" },
+    { "seafoamb1-hints", "SEAFOAM_ISLANDS_B1F", 1, "hints" },
+    { "seafoamb2-hints", "SEAFOAM_ISLANDS_B2F", 1, "hints" },
+    { "seafoamb3-hints", "SEAFOAM_ISLANDS_B3F", 1, "hints" },
     { "mansion1-stairs", "POKEMON_MANSION_1F", 1, "warps", "2F", function() save.flags.EVENT_MANSION_SWITCH_ON = nil end },
     { "mansion2-diary", "POKEMON_MANSION_2F", 1, "all", "Diary 2", function() save.flags.EVENT_MANSION_SWITCH_ON = nil end },
     { "mansionb1-key", "POKEMON_MANSION_B1F", 1, "all", "Secret Key", function() save.flags.EVENT_MANSION_SWITCH_ON = nil end },
@@ -153,35 +156,15 @@ return function(game)
     { "tower-6f", "POKEMON_TOWER_6F", 1, "warps", "7F", function() save.inventory.SILPH_SCOPE = 1 end },
     { "cerulean-cave", "CERULEAN_CAVE_1F", 1, "warps", "B1F" },
   }
-  local only = os.getenv("CASES")
-  local tally = { 0, 0 }
-  for _, c in ipairs(cases) do
-    if not only or (" " .. only .. " "):find(" " .. c[1] .. " ", 1, true) then
-      local ok, err = pcall(function()
-        if c[6] then c[6]() end
-        local def = game.data.maps[c[2]]
-        local x, y
-        if type(c[3]) == "table" then x, y = c[3][1], c[3][2]
-        elseif c[3] == "door" then x, y = def.warps[1].x, def.warps[1].y - 1
-        elseif c[3] == "gymtree" then x, y = def.warps[1].x, def.warps[1].y + 1
-        else x, y = def.warps[c[3]].x, def.warps[c[3]].y end
-        teleport(c[2], x, y)
-        if c[6] then c[6]() end
-        local item = find(c[4], c[5])
-        if not item then U.log("RESULT", c[1], mode, "NO TARGET", c[5], "| list:", describe(c[4]):sub(1, 400)) return end
-        local outcome
-        if mode == "auto" then outcome = autoWalk(item, c[4])
-        else outcome = F.summary(F.follow(item, c[4], { interact = false })) end
-        tally[1] = tally[1] + 1
-        if outcome:find("^ARRIVED") or outcome:find("^LEFT MAP") then tally[2] = tally[2] + 1 end
-        U.log("RESULT", c[1], mode, "from", c[2] .. ":" .. x .. "," .. y, "to", tostring(item.description or item.label), "=>", outcome)
-        if not outcome:find("^ARRIVED") and not outcome:find("^LEFT MAP") then
-          U.log("RESULT", c[1], mode, "hints:", describe("objects", "[Pp]ush"):sub(1, 400), "| switches:", describe("all", "[Ss]witch"):sub(1, 300))
-        end
-      end)
-      if not ok then U.log("FAIL", c[1], tostring(err)) end
-    end
+  H.teleport, H.autoWalk = teleport, autoWalk
+  H.items = items
+  function H.startCell(mapId, start)
+    local def = game.data.maps[mapId]
+    if type(start) == "table" then return start[1], start[2] end
+    if start == "door" then return def.warps[1].x, def.warps[1].y - 1 end
+    if start == "gymtree" then return def.warps[1].x, def.warps[1].y + 1 end
+    return def.warps[start].x, def.warps[start].y
   end
-  U.log("RESULT", "TOTAL", mode, tally[2] .. " of " .. tally[1])
+  F.runCases(cases, mode)
   U.log("DONE")
 end

@@ -49,8 +49,10 @@ return function(game)
     return true
   end
   function H.push(dir, line)
-    if line:find("Use Strength", 1, true) then H.follower.face(dir) L.tap("a", 10) H.settle(900) end
-    H.follower.step(dir, 30)
+    local nav = H.nav()
+    local on = type(nav.strengthActive) == "function" and nav:strengthActive()
+    if not on then H.follower.face(dir) L.tap("a", 10) H.settle(900) end
+    H.follower.pushOnce(dir)
   end
   function H.teleport(mapId, x, y)
     L.teleport(mapId, x, y, "down")
@@ -117,7 +119,8 @@ return function(game)
     end
     return first.x, first.y
   end
-  local function good(outcome) return outcome:find("^ARRIVED") or outcome:find("^LEFT MAP") end
+  local warpTarget = false
+  local function good(outcome) return outcome:find("^ARRIVED") or (warpTarget and outcome:find("^LEFT MAP")) end
   local tally = { walks = 0, manual = 0, autoOnly = 0, neither = 0, autoWalks = 0 }
   local from = os.getenv("FROM")
   for _, mapId in ipairs(ids) do
@@ -148,6 +151,7 @@ return function(game)
         end
         H.teleport(mapId, x, y)
         local it = item()
+        warpTarget = target[1] == "warps"
         if it then
           local outcome
           if mode == "auto" then outcome = H.autoWalk(it, target[1])

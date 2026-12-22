@@ -187,6 +187,14 @@ local function nextRoom(nav, map, isThin, player)
   return nil, refused and "cracked" or nil
 end
 
+-- The same plan for spoken directions (GuidedPuzzle.lua): the next room's way in and the
+-- cells to step on in order.  Nil when the floor has no thin ice a route reaches.
+function IceWalk.plan(nav, overworld)
+  if type(nav.thinIceBehavior) ~= "function" or not nav:thinIceBehavior() then return nil end
+  local thin = nav:thinIceBehavior()
+  return nextRoom(nav, overworld.map, function(beh) return beh == thin end, overworld.player)
+end
+
 -- Starts when this floor has thin ice a route reaches and no route to the target exists.
 -- False leaves the caller's "No route" to be said.
 function IceWalk.tryStart(nav, game, adapter, item, goals, overworld)

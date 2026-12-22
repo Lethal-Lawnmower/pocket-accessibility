@@ -2003,7 +2003,14 @@ function Navigation:gateRouteRequest(world, goals)
   for _, goal in ipairs(goals) do parts[#parts + 1] = goal.x .. "," .. goal.y end
   local key = tostring(world.map) .. ":" .. table.concat(parts, " ")
   local kept = self.gateRoute
+  -- asked twice from one cell: the step was refused (someone stands there now), so the
+  -- kept route is thrown away
+  if kept and kept.key == key and kept.askedX == player.cellX and kept.askedY == player.cellY
+     and kept.result.steps[1] then
+    kept = nil
+  end
   if kept and kept.key == key then
+    kept.askedX, kept.askedY = player.cellX, player.cellY
     local steps, px, py = kept.result.steps, player.cellX, player.cellY
     -- the step just walked comes off; anything else means the player left the route
     if steps[1] and steps[1].x == px and steps[1].y == py then table.remove(steps, 1) end
@@ -2020,7 +2027,7 @@ function Navigation:gateRouteRequest(world, goals)
   if not result then
     return { planned = true, error = (reason == nil or reason == "No path") and "no path" or reason }, world
   end
-  self.gateRoute = { key = key, result = result }
+  self.gateRoute = { key = key, result = result, askedX = player.cellX, askedY = player.cellY }
   return { planned = true, result = result }, world
 end
 
@@ -3566,6 +3573,17 @@ function Navigation:regionalNextLeg(navigation)
   local instruction = transition.kind == "connection"
     and ("Continue " .. transition.direction .. " to " .. destinationName)
     or ("Continue to " .. destinationName)
+  if transition.kind ~= "connection" then
+    -- stairs and arrow warps take one more press on their cell, and a pad the player
+    -- already stands on fires only when stepped onto again: spoken directions said
+    -- "Continue to ..." with no way to do it (decision 81)
+    local okPress, press = pcall(live.map.pressDirection, live.map, transition.x, transition.y)
+    if okPress and press then
+      instruction = "Continue " .. press .. " to " .. destinationName
+    elseif transition.x == live.player.cellX and transition.y == live.player.cellY then
+      instruction = "Step off and back on to go to " .. destinationName
+    end
+  end
   local stopText, danceText
   if transition.kind == "elevator" then
     -- the rest of the name after the words the elevator shares with it:

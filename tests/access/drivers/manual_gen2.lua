@@ -41,7 +41,7 @@ return function(game)
   end
   function H.push(dir, line)
     if not game.world.strengthActive then H.follower.face(dir) L.tap("a", 10) H.settle(900) end
-    H.follower.step(dir, 30)
+    H.follower.pushOnce(dir)
   end
   function H.teleport(mapId, x, y)
     L.teleport(mapId, x, y, "up")
@@ -86,9 +86,10 @@ return function(game)
   F.runCases({
     { "cianwood-gym", "CIANWOOD_GYM", { 4, 16 }, "npcs", "Chuck" },
     { "blackthorn-gym", "BLACKTHORN_GYM_1F", { 4, 16 }, "npcs", "Clair" },
-    { "blackthorn-2f-hole", "BLACKTHORN_GYM_2F", { 2, 7 }, "objects", "^Hole 1" },
+    { "blackthorn-2f-hints", "BLACKTHORN_GYM_2F", { 2, 7 }, "hints" },
+    { "blackthorn-clair", "BLACKTHORN_GYM_1F", { 4, 16 }, "npcs", "Clair" },
     { "ice-path-1f", "ICE_PATH_1F", { 5, 20 }, "warps", "B1F" },
-    { "ice-path-b1f-hole", "ICE_PATH_B1F", { 3, 14 }, "objects", "^Hole 1" },
+    { "ice-path-b1f-hints", "ICE_PATH_B1F", { 3, 14 }, "hints" },
     { "ice-path-b2f-mahogany", "ICE_PATH_B2F_MAHOGANY_SIDE", 1, "warps", "B3F" },
     { "ice-path-b3f", "ICE_PATH_B3F", 1, "warps", "Blackthorn" },
     { "ice-path-b2f-blackthorn", "ICE_PATH_B2F_BLACKTHORN_SIDE", 2, "warps", "1F" },

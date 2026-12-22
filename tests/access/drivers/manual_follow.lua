@@ -36,6 +36,7 @@ function M.parse(line)
   if dir and DIRS[dir] then return "face", dir, 0 end
   dir = line:match("[Pp]ush[^;]- (%a+)$") or line:match("[Pp]ush (%a+)")
   if dir and DIRS[dir] then return "push", dir, 1 end
+  if line:match("^Step off and back on") then return "offon" end
   if line:match("^Ride the ") then return "refused" end
   return nil
 end
@@ -73,6 +74,35 @@ function M.new(H)
     return false
   end
 
+  -- Where the pushable boulders stand, as the coordinator sees them.
+  function F.boulderKey()
+    local nav = H.nav()
+    local world = nav:worldForCommand()
+    if not world then return "busy" end
+    local out = {}
+    for _, entity in ipairs(world.entities or world.npcs or {}) do
+      local ok, pushable = pcall(nav.isPushableEntity, nav, entity)
+      if ok and pushable then out[#out + 1] = tostring(entity.cellX) .. "," .. tostring(entity.cellY) .. (entity.moving and "m" or "") end
+    end
+    return table.concat(out, " ")
+  end
+
+  -- One push: lean on the boulder only until it (or the player) moves, so a held key
+  -- never pushes it a second cell.
+  function F.pushOnce(dir)
+    local before, boulders = key(), F.boulderKey()
+    for i = 1, 60 do
+      if i == 1 then game.input.pressQueue[#game.input.pressQueue + 1] = dir end
+      game.input.state[dir] = true
+      U.wait(1)
+      if key() ~= before or F.boulderKey() ~= boulders then break end
+    end
+    game.input.state[dir] = false
+    U.wait(3)
+    H.settle(900)
+    return key() ~= before or F.boulderKey() ~= boulders
+  end
+
   -- Turn to face a direction without leaving the cell where the game allows it: a short
   -- tap turns in Gen 2 and 3; in Gen 1 a tap into something solid turns too.
   function F.face(dir)
@@ -105,6 +135,9 @@ function M.new(H)
     local nav = H.nav()
     nav.browseFilter, nav.browseSelectionId = filter or "all", item.id
     local startKey, startMap = key(), (H.pos())
+    -- nothing left running from an earlier walk (K would only stop it)
+    pcall(nav.stopNavigation, nav, false)
+    U.wait(2)
     H.heard()
     nav:handleCommand("describe_route_to_selected_item")
     local res = { steps = 0, heard = {}, restarts = 0, fieldMoves = 0, pushes = 0 }
@@ -125,6 +158,7 @@ function M.new(H)
         if text ~= "" then break end
         if not H.free() then H.settle(900) else U.wait(1) end
         if current and current.left > 0 then break end
+        if not nav.activeNavigation and not nav.pendingRoute and not nav.guidedRemote then break end
       end
       local arrivedNow
       for _, line in ipairs(lines(text)) do
@@ -133,9 +167,10 @@ function M.new(H)
         if line:find("Arrived", 1, true) or line == "Already there" then arrivedNow = true end
         local kind, dir, count, move = M.parse(line)
         if kind then current = { kind = kind, dir = dir, left = count or 0, move = move, line = line, fresh = true } end
+        if kind == "offon" then current.left = 1 end
         if kind == "face" or kind == "leave" then res.last = line end
       end
-      local active = nav.activeNavigation ~= nil or nav.pendingRoute ~= nil
+      local active = nav.activeNavigation ~= nil or nav.pendingRoute ~= nil or nav.guidedRemote ~= nil
       if (arrivedNow or res.arrivedEvent) and not active then res.arrived = true end
       if (H.pos()) ~= startMap then res.mapChanged = true end
       if res.arrived or (res.mapChanged and (not active or item.type == "warp" or item.type == "connection")) then
@@ -143,6 +178,9 @@ function M.new(H)
         if current and current.fresh and current.kind == "face" then
           F.face(current.dir)
           if opts.interact then H.tap("a", 8) H.settle(1200) end
+        elseif current and current.fresh and current.kind == "leave" and not res.mapChanged then
+          F.step(current.dir)
+          if (H.pos()) ~= startMap then res.mapChanged = true end
         end
         break
       end
@@ -177,10 +215,17 @@ function M.new(H)
         elseif c.kind == "push" then
           c.left = 0
           res.pushes = res.pushes + 1
-          if H.push then H.push(c.dir, c.line) else F.step(c.dir, 30) end
+          if H.push then H.push(c.dir, c.line) else F.pushOnce(c.dir) end
+        elseif c.kind == "offon" then
+          c.left = 0
+          local back = { up = "down", down = "up", left = "right", right = "left" }
+          for _, d in ipairs({ "down", "up", "left", "right" }) do
+            if F.step(d) then F.step(back[d]) break end
+          end
         elseif c.kind == "press" then
           c.left = 0
           res.presses = (res.presses or 0) + 1
+          res.arrivedEvent = nil -- arriving at a switch is not arriving at the target
           F.face(c.dir)
           H.tap("a", 8)
           U.wait(6)
@@ -202,7 +247,8 @@ function M.new(H)
         end
       end
     end
-    if nav.activeNavigation then nav:handleCommand("describe_route_to_selected_item") U.wait(3) end
+    pcall(nav.stopNavigation, nav, false)
+    U.wait(3)
     nav.emitSemantic = emit
     H.heard()
     res.moved = key() ~= startKey
@@ -218,6 +264,46 @@ function M.new(H)
       .. " steps=" .. res.steps .. " asked again=" .. res.restarts .. " field moves=" .. res.fieldMoves
       .. " pushes=" .. res.pushes .. " presses=" .. (res.presses or 0) .. " at " .. tostring(res.at)
       .. (res.reason and (" reason: " .. res.reason) or "") .. " heard: " .. table.concat(tail, " / ")
+  end
+
+  -- A floor of holes or pressure switches by its list hints alone: pick the boulder whose
+  -- entry says "next push", ask for directions to it, walk them, push the way the entry
+  -- says, and look at the list again.  Returns pushes and the list's hole and switch
+  -- lines at the end.
+  function F.solveByHints(limit)
+    local pushes, fails = 0, 0
+    for _ = 1, limit or 80 do
+      local target
+      for _, item in ipairs(H.items("objects")) do
+        local text = tostring(item.description or "") .. " " .. tostring(item.stateText or "")
+        if tostring(item.label):find("^Boulder") and text:find("next push", 1, true) then target = item break end
+      end
+      if not target then break end
+      local dir = target.requiredFacing or tostring(target.description):match("next push (%a+)")
+      local res = F.follow(target, "objects", {})
+      if os.getenv("MANUAL_TRACE") then U.log("HINT", tostring(target.description), "=>", F.summary(res)) end
+      if res.pushes > 0 then
+        -- the directions ended in the push itself and it was made
+        pushes = pushes + res.pushes
+        fails = 0
+      elseif not res.arrived then
+        fails = fails + 1
+        if fails >= 3 then break end
+      elseif dir then
+        fails = 0
+        if H.push then H.push(dir, "Use Strength") else F.pushOnce(dir) end
+        pushes = pushes + 1
+        H.settle(900)
+      end
+    end
+    local left = {}
+    for _, item in ipairs(H.items("objects")) do
+      local label = tostring(item.label)
+      if label:find("^Hole") or label:find("Pressure Switch") or label:find("Boulder Drop") then
+        left[#left + 1] = tostring(item.description or label)
+      end
+    end
+    return pushes, table.concat(left, " ; ")
   end
 
   -- Runs a list of cases { name, map, start, filter, label pattern, setup } in one mode
@@ -241,6 +327,15 @@ function M.new(H)
           local x, y = H.startCell(c[2], c[3])
           H.teleport(c[2], x, y)
           if c[6] then c[6]() end
+          if c[4] == "hints" then
+            if mode == "auto" then return end
+            local pushes, left = F.solveByHints()
+            tally[1] = tally[1] + 1
+            local done = not left:find("empty", 1, true) and not left:find("not pressed", 1, true)
+            if done then tally[2] = tally[2] + 1 end
+            U.log("RESULT", c[1], "hints", done and "ok" or "NOT", "pushes", pushes, "at", key(), "| now:", left:sub(1, 600))
+            return
+          end
           local item
           for _, candidate in ipairs(H.items(c[4])) do
             if tostring(candidate.label):find(c[5]) then item = candidate break end
@@ -250,7 +345,9 @@ function M.new(H)
           if mode == "auto" then outcome = H.autoWalk(item, c[4])
           else outcome = F.summary(F.follow(item, c[4], {})) end
           tally[1] = tally[1] + 1
-          local good = outcome:find("^ARRIVED") or outcome:find("^LEFT MAP")
+          -- leaving the map is the end only for a way out; for anything else it is a
+          -- fall or a wrong turn
+          local good = outcome:find("^ARRIVED") or (outcome:find("^LEFT MAP") and (item.type == "warp" or item.type == "connection" or item.type == "area"))
           if good then tally[2] = tally[2] + 1 end
           U.log("RESULT", c[1], mode, good and "ok" or "NOT", "from", c[2] .. ":" .. x .. "," .. y, "to", tostring(item.description or item.label), "=>", outcome)
           if not good then
