@@ -3077,6 +3077,20 @@ function Accessibility:resumeRegionalNavigation()
     self.activeNavigation = nil
     return self:announceManual({ tooDark })
   end
+  -- The last pad of the way set the player down on the pad they asked for (pads come in
+  -- pairs): that is the arrival.  The directions used to lead on past it (Mossdeep Gym,
+  -- decision 81).
+  local here = self:worldForCommand()
+  if here and navigation.targetType == "warp" and navigation.targetMapId == currentMapId(here) then
+    for _, goal in ipairs(navigation.targetGoals or {}) do
+      if goal.x == here.player.cellX and goal.y == here.player.cellY then
+        self.activeNavigation = nil
+        self:emitSemantic("navigation.arrived", { text = "Arrived at destination",
+          targetId = navigation.targetId, targetLabel = navigation.targetLabel, action = "arrived" })
+        return self:announceManual({ "Arrived at destination" })
+      end
+    end
+  end
   local leg = self:regionalNextLeg(navigation)
   if not leg then
     self.activeNavigation = nil
