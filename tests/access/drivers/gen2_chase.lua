@@ -19,7 +19,12 @@ return function(game)
   for _, warp in ipairs(world.map.def.warps or {}) do
     if warp.destMap == "ILEX_FOREST_AZALEA_GATE" then startX, startY = warp.x, warp.y end
   end
-  local FlagNames = require("src.core.gen2.FlagNames")
+  -- flag numbers by name from the imported constants (upstream replaced FlagNames.lua
+  -- with FlagIds.lua in v0.4.9 to v0.4.20)
+  local FlagNames = { events = select(2, pcall(function()
+    return require("src.core.gen2.FlagIds").events(game.data.constants)
+  end)) }
+  if type(FlagNames.events) ~= "table" then FlagNames.events = nil end
   local flag = FlagNames.events and FlagNames.events.EVENT_ILEX_FOREST_FARFETCHD_1 or 1769
   pcall(function() world.events:set(flag, false) end)
   L.teleport("ILEX_FOREST", startX, startY - 1, "up")

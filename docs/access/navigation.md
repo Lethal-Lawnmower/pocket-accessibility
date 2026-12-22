@@ -146,6 +146,18 @@ interaction hint (for example "Face up and interact"), or why it stopped:
 blocked for 90 frames, off the route, or any key or button pressed while
 walking.
 
+**Arriving at a person (2026-12-21, decision 80; all three generations).** A walk to a person or thing ends
+with the player turned to face it, so A works at once (the hint is still said). Before that the walk checks the
+target is still there: someone who walked on is followed, up to three times; someone who never stops (Mr. Briney
+runs round his cottage) is waited for on a cell he was seen on, where he runs into the player and stays; after
+five seconds of that the walk ends with "Arrived near X, who keeps moving". A boulder is not turned to: the turn
+would push it. For fifteen seconds after the arrival, while the player presses nothing and stays put, the player
+is kept facing the person as they step round; out of reach, the player hears "X moved away" once. The turn is
+held only towards a cell the person stands on that frame, so it is never a step (`settleAtTarget`, `beginWatch`).
+Run in game, silent: `drivers/gen3_moving_person.lua` on Emerald and Ruby (Mr. Briney: arrived, faced, one A
+opened his text), FireRed and LeafGreen (a wandering Youngster in Viridian: faced or told, A talked); Red
+`navigation`, `journeys`, `nav_controller`, Crystal `gen2_nav` and `gen2_chase` unchanged. Not heard.
+
 Route policies: plain walking first, then the old coordinator's policy 2
 (HMs the party knows, card-key doors with the Card Key), as guided
 navigation does. Pushed off the route (spinner, current) it re-plans

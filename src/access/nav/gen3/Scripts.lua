@@ -237,6 +237,47 @@ function Scripts.signWords(key)
   return words(key, 0)
 end
 
+-- Who an object is, when its own words say so: the games print a speaker's name before
+-- their line ("MR. BRINEY: Hold on, lass!"), and many of these people are drawn with a
+-- sheet shared by others (Mr. Briney is an "Expert", Mr. Stone a "Gentleman").  The
+-- first words the script shows decide; words that open with no name mean no answer.
+-- A name with a placeholder in it (the player's, the rival's) is no answer either.
+local function titleName(name)
+  local words = {}
+  for word in name:gmatch("%S+") do
+    -- "MC" stays as it is; "MR. BRINEY" is "Mr. Briney"
+    words[#words + 1] = word == "MC" and word or (word:sub(1, 1) .. word:sub(2):lower())
+  end
+  return table.concat(words, " ")
+end
+
+function Scripts.speakerName(key)
+  local RomText = package.loaded["src.core.game3.rom_text"] or require("src.core.game3.rom_text")
+  local seen = {}
+  -- true: words were found (named or not), so the search is over
+  local function first(k, depth)
+    if depth > 3 or type(k) ~= "string" or seen[k] then return false end
+    seen[k] = true
+    local list = Scripts.get(k)
+    for _, cmd in ipairs(type(list) == "table" and list or {}) do
+      if type(cmd) == "table" and cmd.op == "loadword" and type(cmd.value) == "string" then
+        local ok, text = pcall(RomText.plain, cmd.value)
+        if ok and type(text) == "string" and text ~= "" then
+          local name = text:match("^(%u[%u%.' %-]*%u): ") or text:match("^(%u[%u%.' %-]*%u)\226\128\166: ")
+          if name and #name <= 16 then return true, titleName(name) end
+          return true, nil
+        end
+      elseif type(cmd) == "table" and BRANCH[cmd.op] then
+        local found, name = first(cmd.target, depth + 1)
+        if found then return true, name end
+      end
+    end
+    return false
+  end
+  local _, name = first(key, 0)
+  return name
+end
+
 -- A door one key opens: its sign's script checks the door's own flag, then the bag for
 -- an item, takes it, sets the flag and draws the door open (the Abandoned Ship's four
 -- locked rooms, pokeemerald data/maps/AbandonedShip_HiddenFloorCorridors/scripts.inc;

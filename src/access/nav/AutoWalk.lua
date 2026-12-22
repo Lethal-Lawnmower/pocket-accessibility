@@ -39,9 +39,12 @@ local RESUME_RETRY_FRAMES = 20
 local MAX_JOURNEY_LEGS = 32
 
 local walk = nil -- active walk, or nil
+local watch = nil -- after an arrival at a person: keeps the player facing them (beginWatch)
 -- Where the last walk to an object ended, for Chase: the player's cell and
 -- where the object stood.
 local lastArrival = nil
+
+local endWatch -- defined with the watch, below
 
 local function hold(input, dir)
   input.sources = input.sources or {}
@@ -199,6 +202,88 @@ local function leftTheCell(x, y)
   end
 end
 
+-- After an arrival beside a person: for a while, as long as the player does nothing,
+-- the player is kept facing them.  People who wander take a step every second or two,
+-- and by the time "Arrived at ..." has been heard they are often on another side, or
+-- gone; A then did nothing.  Round a corner of the player they are faced again; out
+-- of reach, the player is told once, and can walk to them again.
+local WATCH_FRAMES = 900
+local WATCH_LOOK_EVERY = 10
+local WATCH_GONE_LOOKS = 3
+local WATCH_DIRECTION = { ["0,-1"] = "up", ["0,1"] = "down", ["-1,0"] = "left", ["1,0"] = "right" }
+
+function endWatch()
+  if not watch then return end
+  release(watch.input, watch.held)
+  watch = nil
+end
+
+local function beginWatch()
+  if walk.quiet or walk.journey or walk.pushable or walk.targetType ~= "object" or not walk.targetId then return end
+  local player = walk.overworld.player
+  local x, y = walk.nowX or walk.targetX, walk.nowY or walk.targetY
+  if type(x) ~= "number" or math.abs(x - player.cellX) + math.abs(y - player.cellY) ~= 1 then return end
+  watch = { nav = walk.nav, input = walk.input, overworld = walk.overworld, native = walk.native,
+    map = walk.overworld.map, id = walk.targetId, label = walk.label, filter = walk.nav.browseFilter,
+    x = player.cellX, y = player.cellY, lastX = x, lastY = y, frames = 0, gone = 0 }
+end
+
+-- The player's own buttons end the watch: it never competes with them.
+local function playerInput(input)
+  local state = input.state or {}
+  if state.a or state.b or state.start or state.select then return true end
+  for _, dir in ipairs({ "up", "down", "left", "right" }) do
+    for source in pairs((input.sources or {})[dir] or {}) do
+      if source ~= SOURCE then return true end
+    end
+    if state[dir] and not (input.sources and input.sources[dir] and input.sources[dir][SOURCE]) then return true end
+  end
+  return false
+end
+
+local function watchUpdate(top)
+  local w = watch
+  local player = w.overworld.player
+  w.frames = w.frames + 1
+  if w.frames > WATCH_FRAMES or not (top == w.overworld or (w.native ~= nil and top == w.native))
+     or w.overworld.map ~= w.map or player.cellX ~= w.x or player.cellY ~= w.y or playerInput(w.input) then
+    return endWatch()
+  end
+  if not w.held and w.frames % WATCH_LOOK_EVERY ~= 0 then return end
+  local ok, snapshot = pcall(w.nav.captureWorld, w.nav, w.filter)
+  local x, y
+  for _, item in ipairs(ok and type(snapshot) == "table" and snapshot.browse or {}) do
+    if item.id == w.id then x, y = item.x, item.y break end
+  end
+  if not x then return endWatch() end
+  local direction = WATCH_DIRECTION[tostring(x - w.x) .. "," .. tostring(y - w.y)]
+  local still = x == w.lastX and y == w.lastY
+  w.lastX, w.lastY = x, y
+  if not direction then
+    release(w.input, w.held)
+    w.held = nil
+    w.gone = w.gone + 1
+    if w.gone >= WATCH_GONE_LOOKS then
+      Speech.say(tostring(w.label) .. " moved away", { interrupt = false })
+      return endWatch()
+    end
+    return
+  end
+  w.gone = 0
+  if player.facing == direction or not still then
+    release(w.input, w.held)
+    w.held, w.turnFrames = nil, nil
+    return
+  end
+  -- they stand on that cell this frame, so the held direction is a turn, never a step
+  w.turnFrames = (w.turnFrames or 0) + 1
+  if w.turnFrames > 20 then return endWatch() end
+  if w.held ~= direction then release(w.input, w.held) w.held = direction end
+  hold(w.input, direction)
+end
+
+function AutoWalk.watching() return watch ~= nil end
+
 -- Starts walking to the coordinator's selected object.  Returns true when
 -- walking began; otherwise speaks why not.  `adapter` defaults to the running
 -- game's (WorldAdapter.current), Gen 1 when none is known.
@@ -214,6 +299,7 @@ end
 -- neither the start nor the arrival.
 function AutoWalk.start(nav, game, adapter, opts)
   opts = opts or {}
+  endWatch()
   local Chase = require("src.access.nav.Chase")
   if not opts.quiet and Chase.active() then return Chase.stop("Auto walk stopped") end
   local Boulders = require("src.access.nav.BoulderWalk")
@@ -359,6 +445,8 @@ function AutoWalk.start(nav, game, adapter, opts)
     -- an object target is looked up again after a pause (refreshTarget)
     targetId = item.id, targetType = item.type,
     targetX = item.x, targetY = item.y,
+    -- a turn towards a boulder would push it (settleAtTarget)
+    pushable = tostring(item.label):lower():find("boulder", 1, true) ~= nil,
     quiet = opts.quiet,
     areaSelection = item.type == "area" and item.id or nil,
     areaFilter = item.type == "area" and nav.browseFilter or nil,
@@ -478,6 +566,9 @@ local function arrivalText()
   -- a leg that ends where the player must act: an elevator's panel, thin
   -- ice to crack (Navigation:regionalNextLeg's stopAtGoal)
   if walk.stopText then return walk.stopText end
+  -- still walking about after the wait (settleAtTarget): the cell beside the player is empty
+  beginWatch()
+  if walk.movedOn then return "Arrived near " .. tostring(walk.label) .. ", who keeps moving" end
   local text = "Arrived at " .. tostring(walk.label)
   local goal = walk.goal
   if walk.interaction and goal then
@@ -563,7 +654,10 @@ local function refreshTarget()
   if not (ok and type(snapshot) == "table") then return true end -- cannot tell: keep the goals
   local present = false
   for _, item in ipairs(snapshot.browse or {}) do
-    if item.id == walk.targetId then present = true break end
+    if item.id == walk.targetId then
+      present, walk.nowX, walk.nowY = true, item.x, item.y
+      break
+    end
   end
   if not present then return false end
   local okGoals, item, goals, interaction = pcall(nav.selectedRouteGoals, nav)
@@ -571,6 +665,92 @@ local function refreshTarget()
      and type(goals) == "table" and #goals > 0 then
     walk.goals, walk.interaction = goals, interaction
   end
+  return true
+end
+
+-- The last step of a walk to a person or thing: is it still beside the player, and is
+-- the player looking at it?  Someone who wanders has often walked on by the time the
+-- walk ends, and A beside an empty cell does nothing (Mr. Briney runs round his
+-- cottage without a pause).  So the walk follows a few times; if they still will not
+-- stay, it goes to stand on a cell they have been seen on, where they run into the
+-- player and stop; then it turns the player to face them, so that A works at once.
+-- True while it is still doing any of that.
+local MAX_FOLLOWS = 3
+local FACING_DELTA = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
+local SETTLE_FRAMES = 300
+local SETTLE_LOOK_EVERY = 8
+local STILL_LOOKS = 2 -- unmoved for this many looks: they have stopped
+
+local function settleAtTarget()
+  if walk.quiet or walk.journey or walk.targetType ~= "object" or walk.stopText then return false end
+  local player = walk.overworld.player
+  local key = tostring(player.cellX) .. "," .. tostring(player.cellY)
+  walk.settleFrames = (walk.settleFrames or 0) + 1
+  local look = walk.settleFrames % SETTLE_LOOK_EVERY == 1
+  if look then
+    local beforeX, beforeY = walk.nowX or walk.targetX, walk.nowY or walk.targetY
+    refreshTarget()
+    if walk.nowX ~= beforeX or walk.nowY ~= beforeY then
+      walk.wanders, walk.stillLooks = true, 0
+      walk.seenCells = walk.seenCells or {}
+      walk.seenCells[#walk.seenCells + 1] = { x = beforeX, y = beforeY }
+    else
+      walk.stillLooks = (walk.stillLooks or 0) + 1
+    end
+  end
+  local hint = walk.interaction and walk.interaction[key]
+  if hint and walk.wanders and (walk.stillLooks or 0) < STILL_LOOKS then hint = nil end
+  if not hint then
+    -- a target with no side to stand at (a floor mark underfoot) has arrived as it is
+    if walk.settleFrames == 1 and next(walk.interaction or {}) == nil then return false end
+    if walk.settleFrames > SETTLE_FRAMES then
+      walk.movedOn = true
+      return false
+    end
+    walk.turning, walk.still = true, 0
+    if look and (walk.follows or 0) < MAX_FOLLOWS then
+      local result = findRoute(walk.nav, walk.goals)
+      if result and #result.steps > 0 then
+        walk.follows = (walk.follows or 0) + 1
+        walk.steps, walk.goal = result.steps, result.goal or walk.goal
+        return true
+      end
+    elseif look and not walk.inTheirWay and walk.seenCells and #walk.seenCells >= 3 then
+      -- into their way: a cell they came through and are not on now
+      local cells = {}
+      for _, cell in ipairs(walk.seenCells) do
+        if not (cell.x == walk.nowX and cell.y == walk.nowY) then cells[#cells + 1] = cell end
+      end
+      local result = #cells > 0 and findRoute(walk.nav, cells) or nil
+      walk.inTheirWay = true
+      if result and #result.steps > 0 then
+        walk.steps, walk.goal = result.steps, result.goal or walk.goal
+        walk.settleFrames = 0
+        return true
+      end
+    end
+    release(walk.input, walk.held)
+    walk.held = nil
+    return true
+  end
+  walk.goal = { x = player.cellX, y = player.cellY }
+  local direction = type(hint) == "string" and hint:match("^Face (%a+) and interact$") or nil
+  if not direction or player.facing == direction then return false end
+  -- a boulder would be pushed by the turn
+  if walk.pushable then return false end
+  -- only towards a cell they are on this very frame: held towards an empty cell, the
+  -- direction is a step (a wanderer had just left, and the walk went on past its end)
+  if not look then refreshTarget() end
+  local toward = FACING_DELTA[direction]
+  if not (toward and walk.nowX == player.cellX + toward[1] and walk.nowY == player.cellY + toward[2]) then
+    if walk.wanders then walk.stillLooks = 0 return true end
+    return false
+  end
+  walk.faceFrames = (walk.faceFrames or 0) + 1
+  if walk.faceFrames > 20 then return false end
+  if walk.held ~= direction then release(walk.input, walk.held) walk.held = direction end
+  hold(walk.input, direction)
+  walk.turning, walk.still = true, 0
   return true
 end
 
@@ -629,6 +809,7 @@ local function resume(quiet)
       -- pad): pads fire on stepping onto them, so step off and back on
       if stepOffAndBack() then return end
     end
+    if settleAtTarget() then return end
     return AutoWalk.stop(arrivalText())
   end
   if not quiet then
@@ -686,7 +867,10 @@ local function nav_replans(nav) return nav.replanJourneyOffRoute == true end
 
 -- Per frame, after upstream's update.  `top` is the top screen.
 function AutoWalk.update(top)
-  if not walk then return end
+  if not walk then
+    if watch then watchUpdate(top) end
+    return
+  end
   local overworld = walk.overworld
   local player = overworld.player
   if walk.awaitingMap then
@@ -885,6 +1069,7 @@ function AutoWalk.update(top)
         walk.steppedBack = true
         return
       end
+      if settleAtTarget() then return end
       return AutoWalk.stop(arrivalText())
     end
     if walk.journey and nav_replans(walk.nav) then return nextLeg() end
@@ -1055,6 +1240,6 @@ function AutoWalk._state() return walk end
 
 function AutoWalk._lastArrival() return lastArrival end
 
-function AutoWalk._resetForTests() walk, lastArrival = nil, nil end
+function AutoWalk._resetForTests() walk, lastArrival, watch = nil, nil, nil end
 
 return AutoWalk

@@ -279,7 +279,7 @@ function Snapshot.isThing(actor)
 end
 
 -- The label for a FireRed object from its graphics, or nil.
-function Snapshot.objectLabel(actor, opts)
+local function sheetLabel(actor, opts)
   local def = type(actor.def) == "table" and actor.def or {}
   local gfx = resolvedGraphics(actor, def)
   if gfx == nil then return "Person" end
@@ -307,6 +307,69 @@ function Snapshot.objectLabel(actor, opts)
   local label = personLabel(name)
   if PLAIN_SHEETS[label] then return trainerClassLabel(def, actor) or label end
   return label
+end
+
+-- How many objects on the cartridge are drawn with each sheet: one that many people
+-- share says nothing of who this one is.
+local SHARED_SHEET_USES = 5
+local sheetUses, sheetUsesMaps = nil, nil
+
+local function sheetIsShared(gfx, opts)
+  local maps = opts and opts.maps
+  if type(maps) ~= "table" then return false end
+  if sheetUsesMaps ~= maps then
+    sheetUses, sheetUsesMaps = {}, maps
+    for _, def in pairs(maps) do
+      for _, object in ipairs(type(def) == "table" and def.objects or {}) do
+        local id = tonumber(object.graphicsId)
+        if id then sheetUses[id] = (sheetUses[id] or 0) + 1 end
+      end
+    end
+  end
+  return (sheetUses[gfx] or 0) >= SHARED_SHEET_USES
+end
+
+-- Words the games print before a line that are no one's name.
+local NO_NAMES = { Man = true, Woman = true, Boy = true, Girl = true, Dad = true, Mom = true,
+  May = true, Brendan = true } -- Hoenn's rival is named by the sheet
+local speakerCache, speakerCacheFor = {}, nil
+
+-- Someone drawn with a shared sheet whose own words begin with their name is listed by
+-- it: "Mr. Briney" (an Expert's sheet), "Mr. Stone" (a Gentleman's), "Capt. Stern",
+-- "Peeko" (a Wingull), FireRed's "Warden" and "Lostelle".  The game tells the player to
+-- go and find these people by name.  Trainers keep their class, and a sheet of their
+-- own (Norman, whose text says "DAD") keeps its name.
+local function speakerLabel(label, actor, def, gfx, opts)
+  local key = def.scriptKey or actor.scriptKey
+  if type(key) ~= "string" or not sheetIsShared(gfx, opts) then return label end
+  local player, rival = tostring(opts.playerName or ""):upper(), tostring(opts.rivalName or ""):upper()
+  local names = player .. "/" .. rival
+  if speakerCacheFor ~= names then speakerCache, speakerCacheFor = {}, names end
+  local name = speakerCache[key]
+  if name == nil then
+    local okTrainer, trainer = pcall(Scripts.trainerOf, key)
+    local okName, found = pcall(Scripts.speakerName, key)
+    name = (not (okTrainer and trainer)) and okName and found or false
+    speakerCache[key] = name
+  end
+  if not name or NO_NAMES[name] then return label end
+  -- the player's or the rival's name comes from a placeholder: Saffron's Copycat is not the player
+  local upper = name:upper()
+  if upper == player or upper == rival then return label end
+  -- "Judge" for the Contest Judge, "Prof. Birch" for Professor Birch: the label says it already
+  for word in name:gmatch("[^%s%.]+") do
+    if #word > 2 and tostring(label):find(word, 1, true) then return label end
+  end
+  return name
+end
+
+function Snapshot.objectLabel(actor, opts)
+  local label, item = sheetLabel(actor, opts)
+  if not label or item or label == GFX_LABELS.ITEM_BALL then return label, item end
+  local def = type(actor.def) == "table" and actor.def or {}
+  local gfx = resolvedGraphics(actor, def)
+  if gfx == nil or Snapshot.isThing(actor) then return label, item end
+  return speakerLabel(label, actor, def, gfx, opts or {}), item
 end
 
 local function projectActor(actor, opts)

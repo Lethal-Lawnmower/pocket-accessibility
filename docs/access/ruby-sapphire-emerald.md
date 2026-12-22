@@ -283,6 +283,8 @@ Results (run in game by driver, silent): from a new game, 15 of 16 stages in one
 when continued from the PokéNav save. Emerald only: Ruby and Sapphire use other variable names and scenes.
 
 Findings open:
+- **Fixed 2026-12-21** (`navigation.md`, "Arriving at a person"; names: `ruby-sapphire-emerald-navigation.md`), the
+  next two: stale facing, and people listed by their sprite.
 - The arrival's "Face ... and interact" goes stale for a person who walks about: Mr. Briney moved before the
   press, four times in a row, and A did nothing (the press moved the player instead). Needs a design: say the
   facing only while the person is still beside the player, or turn the player on arrival.

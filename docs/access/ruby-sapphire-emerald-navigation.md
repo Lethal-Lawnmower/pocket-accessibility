@@ -20,6 +20,14 @@ running and hands out what upstream already holds: the profile (`map.enginePrefi
   picked it, and it is named (checked on May's house, the Contest Hall, a Battle Tent and Lilycove's Pokémon Center,
   2026-11-09). The sweep counts these, and exits that lead back where the player came in, as "variable", not
   generic. The link receptionist's sheet (`LINK_RECEPTIONIST`) was called "Trainer" as a link partner's; fixed.
+- **Named by their own words (2026-12-21, all five games).** Someone drawn with a sheet at least five objects share,
+  who is no trainer, and whose script's first words begin with a speaker's name ("MR. BRINEY: Hold on, lass!") is
+  listed by that name: Mr. Briney (was "Expert"), Mr. Stone ("Gentleman"), Peeko ("Wingull"), Capt. Stern and Prof.
+  Cozmo ("Scientist"), Dock, Rydel, Wanda, Wally's Uncle, the Blend Master, the contests' MC, Gabby and Ty in
+  Slateport; FireRed and LeafGreen's Warden, President, Secretary, Lostelle, Selphy, Erik and Sara. Not used: the
+  player's or rival's name (a placeholder: Saffron's Copycat), "Dad", "Mom", a name the label already holds ("Judge"),
+  a sheet of the person's own (Norman, Liza). `Scripts.speakerName`, `speakerLabel` in `gen3/WorldSnapshot.lua`;
+  every changed label of Emerald, Ruby and FireRed was listed and read.
 - **Polish sweep (2026-11-19, owner's request "a heavy third generation polish sweep").** Found by listing every label of
   Emerald, Ruby and FireRed (`RSE_SWEEP_LIST=1`) and reading the speech in the walk logs:
   - Signs: the first page, lines joined, cut at a word at 64 (was the first line at 48 bytes). An arrow starting a line is a
