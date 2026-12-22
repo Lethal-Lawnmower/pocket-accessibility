@@ -224,12 +224,27 @@ detour the player walks. Nothing is pressed or moved for the player, and AUTO-WA
 | Thin ice (Sootopolis Gym) | "Thin ice: every ice cell must be stepped on once. One cell at a time", then one cell per direction | `IceWalk.plan` |
 | Spinning gates (Fortree Gym, Trick House) | plain directions; they come from the gate search, kept while the player walks along it | `Navigation:gateRouteRequest` over `plannedRoute` |
 
-A switch is pressed with A and the player does not move, so no step refreshes the directions: `GuidedPuzzle.poll`
-(each frame) waits until the game has been busy and then free for 24 frames, and goes on by itself. Other
-changes in the same pass: Gen 1's K gives auto-walk's reasons ("Behind doors the quiz machines open", "Blocked
-by ..."); directions to a teleport pad end once the pad has carried the player (they led back to it for ever);
-a journey's stairs say which way to press ("Continue right to ..."), and a pad the player stands on says
-"Step off and back on to go to ...".
+**Directions that fell silent.** Directions refresh on step events and bumps, and several things move the
+player or the floor without either. Each is watched per frame while directions run (`updatePendingRoute`):
+
+- A switch pressed with A: `GuidedPuzzle.poll` waits until the game has been busy and then free for 24
+  frames, counts the press and goes on. A floor switch underfoot that is the next to use: "Then step back onto
+  the switch", with directions one cell off (Emerald's Mossdeep Gym).
+- A boulder push in Gen 3 (the player stays put, no bump): the cell ahead of the pushing cell is watched;
+  once the boulder has left it the next push is said.
+- Any move with no step event (`Accessibility:pollJump`): a teleport pad that lands on its own map (the
+  hideouts, Saffron Gym), a step the game counts as scripted (Aqua Hideout B2F at 28,17). A journey plans its
+  next leg from the new cell; directions to the pad itself end with "Arrived at destination".
+- A count walked out while the way goes on in the same direction (the route was planned again): the new
+  count is said, where the direction-only key said nothing.
+
+A detour also runs inside a journey's leg (Mt. Ember's summit by way of its caves), and the journey goes on
+when the leg's way is open. Other changes in the same pass: Gen 1's K gives auto-walk's reasons ("Behind doors
+the quiz machines open", "Blocked by ..."); a journey's doormats and stairs say which way to press ("Continue
+right to ...") in all three generations; cracked ice or a pad underfoot says "Step off and back on to ...";
+Gen 2 says "The way opens when the boulders on Blackthorn Gym 2F are pushed down their holes" on 1F; Gen 3
+routes no longer leave the water onto a shore cell something stands on (an item ball at Cerulean Cave 1F
+11,16 stopped both walks: the game checks the shore at its own height, `Collision.canEnter`).
 
 Checked by `tests/access/drivers/manual_follow.lua`, a test player that presses K, listens, and presses only
 what the words say (one step per press, one push per push, A when told), with `manual_gen1.lua`,

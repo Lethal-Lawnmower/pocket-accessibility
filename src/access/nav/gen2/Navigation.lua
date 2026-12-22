@@ -1332,7 +1332,11 @@ function Navigation:regionalNextLeg(navigation)
   if transition.kind ~= "connection" then
     -- a doormat fires only while its direction is held: say which (decision 81)
     local okPress, press = pcall(self.warpPressDirection, self, live, transition.x, transition.y)
-    if okPress and press then instruction = "Continue " .. press .. " to " .. destinationName end
+    if okPress and press then
+      instruction = "Continue " .. press .. " to " .. destinationName
+    elseif transition.x == live.player.cellX and transition.y == live.player.cellY then
+      instruction = "Step off and back on to go to " .. destinationName
+    end
   end
   return {
     final = false,

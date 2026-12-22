@@ -125,8 +125,12 @@ function M.new(H)
   local function lines(text)
     local out = {}
     for utterance in (text .. " | "):gmatch("(.-) | ") do
+      -- (abbreviations in names are not sentence ends: "Silph Co. 9F", "Mt. Moon")
+      for _, short in ipairs({ "Co", "Mt", "Rt", "St", "Mr", "Dr", "S", "No" }) do
+        utterance = utterance:gsub("(%f[%a]" .. short .. ")%. ", "%1.\1")
+      end
       for part in (utterance .. ". "):gmatch("(.-)%. ") do
-        part = part:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%.$", "")
+        part = part:gsub("\1", " "):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%.$", "")
         if part ~= "" then out[#out + 1] = part end
       end
     end

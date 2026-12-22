@@ -2224,7 +2224,12 @@ function Accessibility:regionalNextLeg(navigation)
   if transition.kind ~= "connection" and type(self.warpPressDirection) == "function" then
     -- an edge carpet fires only while its direction is held: say which (decision 81)
     local okPress, press = pcall(self.warpPressDirection, self, overworld, transition.x, transition.y)
-    if okPress and press then instruction = "Continue " .. press .. " to " .. destinationName end
+    if okPress and press then
+      instruction = "Continue " .. press .. " to " .. destinationName
+    elseif transition.x == overworld.player.cellX and transition.y == overworld.player.cellY then
+      -- a pad the player was set down on (Silph Co.): it fires on the step onto it
+      instruction = "Step off and back on to go to " .. destinationName
+    end
   end
   return {
     final = false,
@@ -2402,6 +2407,7 @@ function Accessibility:stopNavigation(announce)
     hadNavigation = true
   end
   self.activeNavigation = nil
+  self.reaim = nil
   self.guidedRemote = nil -- (GuidedPuzzle.lua: a switch on another floor was being walked to)
   if hadNavigation then
     self:emitSemantic("navigation.stopped", {
@@ -2747,6 +2753,25 @@ function Accessibility:advancePendingRoute(pending, result, routeError)
       return true
     end
   end
+  -- The person the directions lead to has moved: a trainer who walked up for a battle
+  -- stands in their own way now, and the directions ended with "Blocked by" that same
+  -- trainer.  Ask again for where they stand now, as the list would (at most three
+  -- times for one target, until the directions are stopped).
+  local aimed = pending.navigation
+  if not result and routeError == "no path" and pending.continuous and aimed
+     and aimed == self.activeNavigation and not aimed.puzzle and not aimed.journey
+     and aimed.targetType == "object" and aimed.targetCell
+     and aimed.targetId == self.browseSelectionId then
+    local reaim = self.reaim
+    if not reaim or reaim.id ~= aimed.targetId then reaim = { id = aimed.targetId, count = 0 } end
+    local item = reaim.count < 3 and self:selectedBrowseItem(0) or nil
+    if item and (item.x ~= aimed.targetCell.x or item.y ~= aimed.targetCell.y) then
+      reaim.count = reaim.count + 1
+      self.reaim = reaim
+      self.activeNavigation, self.pendingRoute = nil, nil
+      return self:describeRouteToSelected()
+    end
+  end
   if not result and routeError == "no path" and pending.continuous
      and pending.navigation and not pending.navigation.puzzle
      and self:updatePuzzleDetour(pending.navigation, pending.overworld, true) then
@@ -2834,6 +2859,7 @@ function Accessibility:startWorldRoute(goals, appendInstructions, commandId,
       targetAppendInstructions = journeyTarget
         and journeyTarget.appendInstructions,
       targetType = journeyTarget and journeyTarget.type,
+      targetCell = journeyTarget and journeyTarget.cell,
       targetId = journeyTarget and journeyTarget.id,
       targetLabel = journeyTarget and journeyTarget.label,
       targetCategory = journeyTarget and journeyTarget.category,
@@ -3016,6 +3042,9 @@ function Accessibility:startRegionalLeg(navigation, leg)
   navigation.journey = true
   navigation.awaitingMap = false
   navigation.mapId = currentMapId(overworld)
+  -- (the leg starts here: pollJump measures from this cell, not from before a pad)
+  navigation.lastSeenCell = { x = overworld.player.cellX, y = overworld.player.cellY }
+  navigation.jumpFrames = nil
   navigation.goals = leg.goals
   navigation.appendInstructions = leg.appendInstructions
   navigation.nextMapId = leg.nextMapId
@@ -3265,6 +3294,7 @@ function Accessibility:describeRouteToSelected()
     appendInstructions = appendInstructions, type = item.type,
     id = item.id, label = item.label, category = item.category,
     preamble = item.routePreamble,
+    cell = type(item.x) == "number" and type(item.y) == "number" and { x = item.x, y = item.y } or nil,
   })
 end
 

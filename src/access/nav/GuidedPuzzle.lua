@@ -230,13 +230,14 @@ local function switchStep(nav, navigation, overworld)
     puzzle.lastLabel, puzzle.sign, puzzle.pressed = puzzle.sign.label, nil, nil
   end
   local sign = puzzle.sign
+  local kept = false
   if sign then
     -- still the one being walked to, if it is still there
     local present
     for _, candidate in ipairs(signs) do
       if candidate.label == sign.label then present = candidate end
     end
-    sign = present
+    sign, kept = present, present ~= nil
   end
   sign = sign or pickSign(nav, navigation, overworld, signs, hidden, state)
   if not sign then
@@ -257,7 +258,11 @@ local function switchStep(nav, navigation, overworld)
     return aim(navigation, { off }, "Then step back onto the switch",
       table.concat({ "offswitch", sign.x, sign.y, puzzle.tries }, ":"))
   end
-  puzzle.sign, puzzle.signState, puzzle.hidden = sign, state, hidden
+  -- (the floor as it stood when the switch was chosen: a refresh on the step onto a
+  -- floor switch comes after the floor has changed, and must not take that for the
+  -- state the switch was tried in)
+  puzzle.sign, puzzle.hidden = sign, hidden
+  if not kept then puzzle.signState = state end
   local instruction
   if not sign.step then
     local facing
@@ -575,9 +580,10 @@ function Guided.poll(nav)
     return nav:refreshActiveNavigation()
   end
   -- a floor switch stepped on with no text at all: the floor itself says so
+  -- (counted once the floor has settled: Trick House's doors open over several frames,
+  -- and the other switches were looked for while the way to them was still shut)
   if puzzle.sign and puzzle.sign.step and stateOf(nav, overworld, puzzle.hidden) ~= puzzle.signState then
-    puzzle.pressed = true
-    return nav:refreshActiveNavigation()
+    puzzle.busy, puzzle.calm = true, 0
   end
 end
 
