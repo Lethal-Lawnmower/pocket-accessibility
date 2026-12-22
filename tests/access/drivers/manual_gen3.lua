@@ -129,6 +129,11 @@ return function(game)
     if not from or mapId >= from then
     local ok, err = pcall(function()
       local x, y = start(mapId)
+      -- no wild battles: they are not what is tested, and a cave's cost most of a run
+      pcall(function()
+        local Runtime = require("src.core.game3.runtime")
+        require("src.core.game3.field_semantics").setVar(Runtime.getSession(), "repelSteps", 60000)
+      end)
       H.teleport(mapId, x, y)
       if (H.pos()) ~= mapId then U.log("RESULT", mapId, "SKIPPED: start left the map, now", F.key()) return end
       -- targets: other ways out (one per destination, at most four), then the last person

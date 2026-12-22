@@ -3080,17 +3080,7 @@ function Accessibility:resumeRegionalNavigation()
   -- The last pad of the way set the player down on the pad they asked for (pads come in
   -- pairs): that is the arrival.  The directions used to lead on past it (Mossdeep Gym,
   -- decision 81).
-  local here = self:worldForCommand()
-  if here and navigation.targetType == "warp" and navigation.targetMapId == currentMapId(here) then
-    for _, goal in ipairs(navigation.targetGoals or {}) do
-      if goal.x == here.player.cellX and goal.y == here.player.cellY then
-        self.activeNavigation = nil
-        self:emitSemantic("navigation.arrived", { text = "Arrived at destination",
-          targetId = navigation.targetId, targetLabel = navigation.targetLabel, action = "arrived" })
-        return self:announceManual({ "Arrived at destination" })
-      end
-    end
-  end
+  if self:landedOnAskedPad(navigation, self:worldForCommand()) then return true end
   local leg = self:regionalNextLeg(navigation)
   if not leg then
     self.activeNavigation = nil
@@ -3132,6 +3122,32 @@ end
 -- them, a journey plans its next leg from there and plain directions are refreshed (to
 -- a pad, that is the arrival: refreshActiveNavigation).
 local JUMP_FRAMES = 10
+-- True, with the arrival said, when a jump set the player down on the pad the directions
+-- were asked for.  During a detour to a switch the asked cells are the ones it put aside.
+function Accessibility:landedOnAskedPad(navigation, overworld)
+  if not (overworld and navigation and navigation.targetType == "warp") then return false end
+  local puzzle = navigation.puzzle
+  local cells
+  if puzzle then
+    cells = puzzle.originalTargetGoals or (not puzzle.wasJourney and puzzle.originalGoals) or nil
+  elseif navigation.journey then
+    cells = navigation.targetMapId == currentMapId(overworld) and navigation.targetGoals or nil
+  else
+    cells = navigation.goals
+  end
+  local player = overworld.player
+  for _, goal in ipairs(cells or {}) do
+    if goal.x == player.cellX and goal.y == player.cellY then
+      self.activeNavigation, self.guidedRemote = nil, nil
+      self:emitSemantic("navigation.arrived", { text = "Arrived at destination",
+        targetId = navigation.targetId, targetLabel = navigation.targetLabel, action = "arrived" })
+      self:announceManual({ "Arrived at destination" })
+      return true
+    end
+  end
+  return false
+end
+
 function Accessibility:pollJump()
   local navigation = self.activeNavigation
   if not navigation or navigation.awaitingMap then return false end
@@ -3158,6 +3174,7 @@ function Accessibility:pollJump()
   if navigation.jumpFrames < JUMP_FRAMES then return false end
   navigation.jumpFrames = nil
   if moved == 1 then return self:refreshActiveNavigation() end
+  if self:landedOnAskedPad(navigation, overworld) then return true end
   navigation.lastDirectiveKey = nil
   if navigation.journey then
     -- (also on the way to a switch or a push: the detour's cells are the journey's target)

@@ -237,6 +237,22 @@ player or the floor without either. Each is watched per frame while directions r
   next leg from the new cell; directions to the pad itself end with "Arrived at destination".
 - A count walked out while the way goes on in the same direction (the route was planned again): the new
   count is said, where the direction-only key said nothing.
+- A floor switch walked onto: the floor is read once the game has been free for 24 frames, in the state the
+  switch was chosen in (read mid-change, Trick House Puzzle 2 and Mauville counted a press twice or not at all).
+- A trainer who walked up for the battle: directions aimed at where they stood ended with "Blocked by" that
+  same trainer. They are aimed again at where the trainer stands, up to three times.
+- The last pad of a way that sets the player down on the pad they asked for (pads come in pairs): "Arrived
+  at destination" (Mossdeep Gym; the directions led on past it).
+- A floor the game redraws on entry (Gen 2 `MAPCALLBACK_TILES`: Blackthorn Gym 1F's lava bridges): seen from
+  another floor it had no bridges, so directions to Clair ended on 2F. `Navigation:rememberBlocks` keeps the
+  floor as the player last saw it and `regionalMap` plans with that. Test passed only; not yet run in game.
+
+**By ear.** `ear_cues.lua` lists what the sonar and tile reader give on each puzzle floor. Found by it:
+Hoenn's floor switches (Mauville, Mossdeep, the Trick House) are a script on a cell, not a tile, so they
+sounded and read as plain floor; `gen3/TerrainSemantics.lua` now names them "floor switch" with the switch
+sound, and in every game the step onto a floor switch plays that sound (`FOOTSTEP_TERRAIN`). Boulders, holes,
+ice, thin ice, spinners, currents, warp panels, ledges and cracked floor each had a sound and a name already.
+Not heard by anyone: which sounds can be told apart is the owner's to judge.
 
 A detour also runs inside a journey's leg (Mt. Ember's summit by way of its caves), and the journey goes on
 when the leg's way is open. Other changes in the same pass: Gen 1's K gives auto-walk's reasons ("Behind doors
