@@ -361,6 +361,31 @@ script addresses (compared file by file). Run in game by driver, silent; nobody 
   2F, Kindle Road and the Ember Spa list each other, and every warp and edge of the town, Kindle Road and
   Treasure Beach has a route.
 
+## Third generation sweep (2026-12-21, decision 80)
+
+Run in game by driver, silent; not heard.
+
+- **Played walkthrough** (`drivers/frlg_walkthrough.lua`): FireRed from the title screen by real presses, the object
+  list through the controller's commands and battles through the battle menu, with no teleports, flag writes or
+  gifted party. The player is `rse_walkthrough.lua` (Emerald's, now shared); FireRed and LeafGreen's stages are in
+  `frlg_walkthrough_stages.lua`: boot (controls guide, Oak's speech, BOY, a name typed by ear, the rival's picked
+  from the list), bedroom, oak, starter, rival_battle, viridian, parcel, pokedex, pewter, brock. Results are in
+  `firered-leafgreen.md`, Verification.
+- **Route 2 to Pewter City said "Needs Cut and Cascade Badge"** from the route's south end (found by the walkthrough).
+  The far half is reached with Cut along the east side, and by anyone through Viridian Forest. Two causes in
+  `gen3/Navigation.lua`: `regionalNextLeg` returned what a way with everything needs before trying the way round,
+  and `wayRoundMaps` took only the doors of the player's own map, while the forest is behind a gatehouse that is a
+  map of the route's. Now the way round is tried first with what the party can do, and the doors of every map of
+  the area count. `drivers/gen3_way_round.lua`, FireRed, a party with no field moves or badges: one auto-walk from
+  10,78 through the gatehouses and the forest to the north edge, 3 of 3.
+- **Cinnabar Gym** said "No route to Blaine from here" while its quiz doors are shut. It now says "Behind doors the
+  quiz machines open", Red's sentence (`closedReason`: a map with a Quiz Machine sign). `drivers/gen3_quiz_doors.lua`,
+  FireRed, 4 of 4: the sentence for Blaine, and a walk to the first Quiz Machine arrives. Answering the machines
+  stays the player's, as in Red.
+- **People are named by their own words** where the sheet is shared: see `ruby-sapphire-emerald-navigation.md`,
+  "Named by their own words" (FireRed and LeafGreen: Warden, President, Secretary, Lostelle, Selphy, Erik, Sara).
+- **Arriving at a person**, the edge hint and the list's colon: `navigation.md`, `ruby-sapphire-emerald.md`.
+
 ## Known gaps
 
 - Victory Road 2F to Route 23 from 2F's 34,9: the journey past boulders goes into 3F and ends there with "No route" (fourth pass; from 36,17 it arrives).

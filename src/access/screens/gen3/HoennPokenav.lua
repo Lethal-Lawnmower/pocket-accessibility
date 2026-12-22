@@ -384,6 +384,15 @@ local function emeraldRead(shell, memo, state)
   if shell.phase ~= "menu" or not shell.screen then return nil end
   local screen = shell.screen
   local sub = subMemo(memo, screen)
+  -- A screen takes no button until its opening task has ended (the fade, the headers
+  -- sliding in: Shell:update asks `busy(screenTask)`), though it is drawn before.  Its
+  -- first words wait for that, so that they mean "ready": a press made on hearing the
+  -- Match Call list was dropped, and the first Down in the Pok\195\169nav's menu.
+  if not sub.ready then
+    local task = rawget(shell, "screenTask")
+    if type(task) == "thread" and coroutine.status(task) ~= "dead" then return nil end
+    sub.ready = true
+  end
   local Main = moduleOf("main_menu")
   if Main and getmetatable(screen) == Main then return emeraldMenu(screen, sub) end
   local mt = getmetatable(screen)

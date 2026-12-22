@@ -2833,12 +2833,19 @@ function Navigation:wayRoundMaps(mapId, allowed)
   local round, keys, added = {}, {}, false
   for id in pairs(allowed or {}) do round[id] = true end
   round[mapId] = true
-  for _, transition in ipairs(self:regionalTransitions(mapId) or {}) do
-    local dest = transition.destMap
-    if transition.kind ~= "connection" and type(dest) == "string" and not round[dest] then
-      round[dest], added = true, true
-      local key = areaKeyOf(dest)
-      if key then keys[key] = true end
+  -- this map's doors, and the doors of its own area's maps: FireRed's Route 2 reaches
+  -- Viridian Forest through a gatehouse that is a map of the route's
+  local own = {}
+  for id in pairs(round) do own[#own + 1] = id end
+  table.sort(own)
+  for _, id in ipairs(own) do
+    for _, transition in ipairs(self:regionalTransitions(id) or {}) do
+      local dest = transition.destMap
+      if transition.kind ~= "connection" and type(dest) == "string" and not round[dest] then
+        round[dest], added = true, true
+        local key = areaKeyOf(dest)
+        if key then keys[key] = true end
+      end
     end
   end
   if not added then return nil end
@@ -2999,6 +3006,15 @@ function Navigation:closedReason(goals)
   if not world or type(goals) ~= "table" or #goals == 0 then return nil end
   local reason = self:closedForNow(world, goals)
   if reason then return reason end
+  -- Cinnabar Gym: its doors open one by one as the quiz machines are answered (or their
+  -- trainers beaten), which is the player's to do.  Said as Red says it.
+  local def = type(world.map) == "table" and world.map.def or nil
+  for _, event in ipairs(type(def) == "table" and def.bgEvents or {}) do
+    if event.type == "sign" then
+      local okRole, _, role = pcall(Scripts.signRole, event.scriptKey)
+      if okRole and role == "quiz_machine" then return "Behind doors the quiz machines open" end
+    end
+  end
   local ok, otherSide, names = pcall(self.otherWayIn, self, world, goals)
   if not (ok and otherSide) then return nil end
   -- a way in that is the far side of a cave whose puzzle is still to do
@@ -3332,78 +3348,92 @@ function Navigation:regionalNextLeg(navigation)
     if reason == "no regional path" then
       local everything = self:journeySearch(start, target, 3, allowed, nil, true)
       local needs = everything and self:journeyRequirement(everything)
-      if needs then return nil, needs end
-      local door = self:storyDoor(mapId, target.mapId)
-      if door then return nil, door end
-      local locked = self:lockedDoor(start, target, allowed)
-      if locked then return nil, locked end
-      -- people the story moves later (the grunts at a hideout's door): the journey with
-      -- them set aside names the one in the way here, or says they are further on
-      -- (then with the boulders set aside as well: Magma Hideout's far rooms from its
-      -- door are past 1F's boulders and, on 4F, the people the story stands in the one
-      -- corridor; with the boulders in the plan no one was named and it said nothing)
-      local aside, asideFree
-      for _, free in ipairs({ false, "all" }) do
-        self.routeIgnoringPeople, self.journeyBoulderFree = true, free or nil
-        local okAside, found = pcall(self.journeySearch, self, start, target, 2, allowed, nil, true)
-        self.routeIgnoringPeople, self.journeyBoulderFree = nil, nil
-        if okAside and found then
-          aside, asideFree = found, free or nil
-          break
-        end
-      end
-      if aside then
-        local way = aside.firstTransition
-        local here = (way and self:routeNeeds({ { x = way.x, y = way.y } }))
-          or (aside.final and self:routeNeeds(target.goals)) or nil
-        local who = not here and self:essentialBlocker(function()
-          self.journeyBoulderFree = asideFree
-          local okAgain, again = pcall(self.journeySearch, self, start, target, 2, allowed, nil, true)
-          self.journeyBoulderFree = nil
-          return okAgain and again or nil
-        end, aside, mapId) or nil
-        return nil, here or (who and ("Blocked by " .. who)) or "Blocked by someone further on"
-      end
-      -- The way round.  A route's two halves often join only through another place:
-      -- Route 104 through Petalburg Woods, Ever Grande City through Victory Road,
-      -- FireRed's Route 4 through Mt. Moon and Route 10 through Rock Tunnel.  When
-      -- nothing in the area gets there, with or without what the player lacks, the
-      -- search is run once more over the places this map's own doors lead to
-      -- (Navigation:wayRoundMaps), with what the party can do now; then with boulders
-      -- set aside, as above (Victory Road's are pushed when the walk gets to them);
-      -- then with people set aside, to name who stands in that way.  Any map at all was
-      -- tried first: with Mt. Moon's Super Nerd in the corridor it led from Route 4 to
-      -- Cerulean through Pewter, Diglett's Cave, Vermilion and the Underground Path.
-      local round = allowed and self:wayRoundMaps(mapId, allowed) or nil
-      if round then
-        for _, free in ipairs({ false, "all" }) do
-          self.journeyBoulderFree = free or nil
+      if needs then
+        -- A way that needs what the player lacks is not the only way: Route 2's north
+        -- half is reached with Cut along its east side, and by anyone through Viridian
+        -- Forest.  The way round is tried with what the party can do before the need
+        -- is said (it said "Needs Cut and Cascade Badge" on the way to Pewter City).
+        local round = allowed and self:wayRoundMaps(mapId, allowed) or nil
+        if round then
           local okRound, found = pcall(self.journeySearch, self, start, target, 2, round, 2, true)
-          self.journeyBoulderFree = nil
-          if okRound and found and not found.final then
-            result = found
-            self.journeyPastBoulders = free ~= false
+          if okRound and found and not found.final then result = found end
+        end
+        if not result then result = self:wayRoundNextDoor(start, target, allowed) end
+        if not result then return nil, needs end
+      end
+      if not result then
+        local door = self:storyDoor(mapId, target.mapId)
+        if door then return nil, door end
+        local locked = self:lockedDoor(start, target, allowed)
+        if locked then return nil, locked end
+        -- people the story moves later (the grunts at a hideout's door): the journey with
+        -- them set aside names the one in the way here, or says they are further on
+        -- (then with the boulders set aside as well: Magma Hideout's far rooms from its
+        -- door are past 1F's boulders and, on 4F, the people the story stands in the one
+        -- corridor; with the boulders in the plan no one was named and it said nothing)
+        local aside, asideFree
+        for _, free in ipairs({ false, "all" }) do
+          self.routeIgnoringPeople, self.journeyBoulderFree = true, free or nil
+          local okAside, found = pcall(self.journeySearch, self, start, target, 2, allowed, nil, true)
+          self.routeIgnoringPeople, self.journeyBoulderFree = nil, nil
+          if okAside and found then
+            aside, asideFree = found, free or nil
             break
           end
         end
-        -- (the same through the next map's edge, before anyone is blamed: below)
-        if not result then result = self:wayRoundNextDoor(start, target, allowed) end
-        if not result then
-          self.routeIgnoringPeople = true
-          local okFree, free = pcall(self.journeySearch, self, start, target, 2, round, 2, true)
-          self.routeIgnoringPeople = nil
-          if okFree and free and not free.final then
-            local way = free.firstTransition
-            local here = way and self:routeNeeds({ { x = way.x, y = way.y } }) or nil
-            local who = not here and self:essentialBlocker(function()
-              return self:journeySearch(start, target, 2, round, 2, true)
-            end, free, mapId) or nil
-            return nil, here or ("The way is through " .. self:regionalDestinationName(way.destMap)
-              .. ", blocked by " .. (who or "someone further on"))
+        if aside then
+          local way = aside.firstTransition
+          local here = (way and self:routeNeeds({ { x = way.x, y = way.y } }))
+            or (aside.final and self:routeNeeds(target.goals)) or nil
+          local who = not here and self:essentialBlocker(function()
+            self.journeyBoulderFree = asideFree
+            local okAgain, again = pcall(self.journeySearch, self, start, target, 2, allowed, nil, true)
+            self.journeyBoulderFree = nil
+            return okAgain and again or nil
+          end, aside, mapId) or nil
+          return nil, here or (who and ("Blocked by " .. who)) or "Blocked by someone further on"
+        end
+        -- The way round.  A route's two halves often join only through another place:
+        -- Route 104 through Petalburg Woods, Ever Grande City through Victory Road,
+        -- FireRed's Route 4 through Mt. Moon and Route 10 through Rock Tunnel.  When
+        -- nothing in the area gets there, with or without what the player lacks, the
+        -- search is run once more over the places this map's own doors lead to
+        -- (Navigation:wayRoundMaps), with what the party can do now; then with boulders
+        -- set aside, as above (Victory Road's are pushed when the walk gets to them);
+        -- then with people set aside, to name who stands in that way.  Any map at all was
+        -- tried first: with Mt. Moon's Super Nerd in the corridor it led from Route 4 to
+        -- Cerulean through Pewter, Diglett's Cave, Vermilion and the Underground Path.
+        local round = allowed and self:wayRoundMaps(mapId, allowed) or nil
+        if round then
+          for _, free in ipairs({ false, "all" }) do
+            self.journeyBoulderFree = free or nil
+            local okRound, found = pcall(self.journeySearch, self, start, target, 2, round, 2, true)
+            self.journeyBoulderFree = nil
+            if okRound and found and not found.final then
+              result = found
+              self.journeyPastBoulders = free ~= false
+              break
+            end
+          end
+          -- (the same through the next map's edge, before anyone is blamed: below)
+          if not result then result = self:wayRoundNextDoor(start, target, allowed) end
+          if not result then
+            self.routeIgnoringPeople = true
+            local okFree, free = pcall(self.journeySearch, self, start, target, 2, round, 2, true)
+            self.routeIgnoringPeople = nil
+            if okFree and free and not free.final then
+              local way = free.firstTransition
+              local here = way and self:routeNeeds({ { x = way.x, y = way.y } }) or nil
+              local who = not here and self:essentialBlocker(function()
+                return self:journeySearch(start, target, 2, round, 2, true)
+              end, free, mapId) or nil
+              return nil, here or ("The way is through " .. self:regionalDestinationName(way.destMap)
+                .. ", blocked by " .. (who or "someone further on"))
+            end
           end
         end
+        if not result then result = self:wayRoundNextDoor(start, target, allowed) end
       end
-      if not result then result = self:wayRoundNextDoor(start, target, allowed) end
     end
     if not result then return nil, reason end
   end

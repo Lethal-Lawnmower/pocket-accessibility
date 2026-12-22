@@ -292,6 +292,11 @@ Findings open:
   tells the player to find MR. BRINEY.
 - In Emerald's forced Match Call lesson the first A on MR. STONE is not taken and nothing is said; a second A
   works. The first Down after the PokéNav opens is also lost. Cause not traced.
+  **Traced 2026-12-21 (source read), fix made:** a Pokénav screen is drawn before it takes buttons; the shell
+  passes no input while the screen's opening task runs (`Shell:update`: `busy(screenTask)`, the fade and the
+  headers sliding in), and the words were said as soon as the screen was visible. `emeraldRead` in
+  `HoennPokenav.lua` now holds a screen's first words until that task has ended, so hearing them means a press
+  counts. Evidence level: see Verification for the rerun of `rse_walkthrough`'s pokenav stage.
 - Smaller: gender menu presses are lost while the picture slides (open). **Fixed 2026-12-21, all generations:**
   arriving at a connection now ends "Walk left to cross" (the key that steps over that edge; `AutoWalk.lua`,
   `gen3_nav` and Crystal's `gen2_nav` logs); a list line whose label is all capitals ("PC", "TV") was taken for a

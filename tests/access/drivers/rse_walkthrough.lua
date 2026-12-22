@@ -168,7 +168,7 @@ return function(game)
   local function partyLine()
     local rows = {}
     for _, mon in ipairs(party()) do
-      rows[#rows + 1] = ("%s L%s %s/%s"):format(tostring(mon.nickname or mon.species), tostring(mon.level), tostring(mon.hp), tostring(monMaxHp(mon)))
+      rows[#rows + 1] = ("%s L%s %s/%s"):format(tostring((mon.nickname ~= "" and mon.nickname) or mon.speciesName or mon.species), tostring(mon.level), tostring(mon.hp), tostring(monMaxHp(mon)))
     end
     return #rows > 0 and table.concat(rows, ", ") or "no party"
   end
@@ -301,6 +301,8 @@ return function(game)
         end
       end
       if battleUi() ~= "menu" then return end
+      -- the old man's catching demo (FireRed, LeafGreen) plays itself: only its prompt is said
+      if said:find("What will the old man do", 1, true) then wait(10) return end
       if not menuHeard[battleKey] then
         menuHeard[battleKey] = true
         U.log("BATTLE", "first menu heard:", said:sub(-300))
@@ -855,6 +857,53 @@ return function(game)
     return mon ~= nil and (tonumber(mon.level) or 0) >= level
   end
 
+  -- The naming keyboard, by ear: each letter found by moving and listening for its
+  -- cell, one letter deleted with B and typed again, START to OK, A.
+  local function typeName(top, wantName)
+    local Naming = top.mod
+    local st = Naming and Naming._state
+    local opening
+    for _ = 1, 120 do
+      opening = since(math.max(0, #spoken - 2))
+      if saidFor[top.key] then break end
+      wait(1)
+    end
+    U.log("NAMING", "on entry heard:", tostring(opening), "| name field:", tostring(st and st.name))
+    if not saidFor[top.key] then finding("silent", "the naming screen opened and nothing was read") end
+    -- type each letter by moving and listening for its cell
+    for letter in wantName:gmatch(".") do
+      local found = false
+      local here = ""
+      for _ = 1, 6 do          -- rows
+        for _ = 1, 10 do       -- cells of a row
+          here = press("right", 15)
+          if here:upper():match("^%s*" .. letter .. "%f[%W]") then found = true break end
+        end
+        if found then break end
+        here = press("down", 15)
+        if here:upper():match("^%s*" .. letter .. "%f[%W]") then found = true break end
+      end
+      if not found then
+        finding("naming", "could not find the letter " .. letter .. " by listening to the keyboard; last heard: " .. here)
+        break
+      end
+      local after = press("a", 20)
+      U.log("NAMING", "typed", letter, "heard:", after, "| name field:", tostring(st and st.name))
+      if not after:find(letter, 1, true) then finding("naming", "typing " .. letter .. " was not confirmed in speech; heard: " .. after) end
+    end
+    -- B deletes: take one letter off and put it back, as a player correcting a slip
+    local deleted = press("b", 20)
+    U.log("NAMING", "B heard:", deleted, "| name field:", tostring(st and st.name))
+    if not deleted:lower():find("delete", 1, true) then finding("naming", "B (delete a letter) was not confirmed in speech; heard: " .. deleted) end
+    local again = press("a", 20)
+    U.log("NAMING", "A again heard:", again, "| name field:", tostring(st and st.name))
+    local toOk = press("start", 20)
+    U.log("NAMING", "START heard:", toOk)
+    if not toOk:lower():find("ok", 1, true) then finding("naming", "START (jump to OK) said nothing about OK; heard: " .. toOk) end
+    local done = press("a", 30)
+    U.log("NAMING", "A on OK heard:", done, "| name field:", tostring(st and st.name))
+  end
+
   -- ------------------------------------------------------------ stages
   local stages = {}
   local function stage(name, done, fn) stages[#stages + 1] = { name = name, done = done, run = fn } end
@@ -871,7 +920,7 @@ return function(game)
     if game.phase ~= "boot" then return false, "the game never reached its boot screens" end
     local wantName = (os.getenv("WALK_NAME") or "ACE"):upper()
     local wantContinue = os.getenv("WALK_CONTINUE") == "1"
-    local typed, namingDone, started = false, false, frame
+    local namingDone, started = false, frame
     local seen = {}
     local function note(k)
       if not seen[k] then seen[k] = true U.log("BOOT", "screen", k) end
@@ -968,52 +1017,8 @@ return function(game)
     function handlers.naming(top)
       note("naming")
       if namingDone then wait(1) return end
-      local Naming = top.mod
-      local st = Naming and Naming._state
-      if not typed then
-        local opening
-        for _ = 1, 120 do
-          opening = since(math.max(0, #spoken - 2))
-          if saidFor[top.key] then break end
-          wait(1)
-        end
-        U.log("NAMING", "on entry heard:", tostring(opening), "| name field:", tostring(st and st.name))
-        if not saidFor[top.key] then finding("silent", "the naming screen opened and nothing was read") end
-        -- type each letter by moving and listening for its cell
-        for letter in wantName:gmatch(".") do
-          local found = false
-          local here = ""
-          for _ = 1, 6 do          -- rows
-            for _ = 1, 10 do       -- cells of a row
-              here = press("right", 15)
-              if here:upper():match("^%s*" .. letter .. "%f[%W]") then found = true break end
-            end
-            if found then break end
-            here = press("down", 15)
-            if here:upper():match("^%s*" .. letter .. "%f[%W]") then found = true break end
-          end
-          if not found then
-            finding("naming", "could not find the letter " .. letter .. " by listening to the keyboard; last heard: " .. here)
-            break
-          end
-          local after = press("a", 20)
-          U.log("NAMING", "typed", letter, "heard:", after, "| name field:", tostring(st and st.name))
-          if not after:find(letter, 1, true) then finding("naming", "typing " .. letter .. " was not confirmed in speech; heard: " .. after) end
-        end
-        typed = true
-        -- B deletes: take one letter off and put it back, as a player correcting a slip
-        local deleted = press("b", 20)
-        U.log("NAMING", "B heard:", deleted, "| name field:", tostring(st and st.name))
-        if not deleted:lower():find("delete", 1, true) then finding("naming", "B (delete a letter) was not confirmed in speech; heard: " .. deleted) end
-        local again = press("a", 20)
-        U.log("NAMING", "A again heard:", again, "| name field:", tostring(st and st.name))
-        local toOk = press("start", 20)
-        U.log("NAMING", "START heard:", toOk)
-        if not toOk:lower():find("ok", 1, true) then finding("naming", "START (jump to OK) said nothing about OK; heard: " .. toOk) end
-        local done = press("a", 30)
-        U.log("NAMING", "A on OK heard:", done, "| name field:", tostring(st and st.name))
-        namingDone = true
-      end
+      typeName(top, wantName)
+      namingDone = true
     end
     for _ = 1, 20000 do
       if game.phase == "field" then break end
@@ -1467,6 +1472,32 @@ return function(game)
     advance({ calm = 90 })
     return onMap("DEWFORD_TOWN") or flag("FLAG_VISITED_DEWFORD_TOWN"), L.where() .. " " .. gruntLine()
   end)
+
+  -- ------------------------------------------------------------ another region's stages
+  -- FireRed and LeafGreen play the same way with their own places and story: their
+  -- stages are in frlg_walkthrough_stages.lua and use everything above through `W`.
+  if not GameData.isHoenn() then
+    stages = {}
+    local W = {
+      game = game, L = L, U = U, Nav = Nav, GameData = GameData, spoken = spoken, saidFor = saidFor,
+      preferMoves = preferMoves,
+      finding = finding, mark = mark, since = since, wait = wait, kind = kind, press = press,
+      flag = flag, var = var, v = v, party = party, lead = lead, partyLine = partyLine,
+      onMap = onMap, mapName = mapName, playerName = playerName, isBoy = isBoy, battleOn = battleOn,
+      answerChoice = answerChoice, battleAct = battleAct, advance = advance, command = command,
+      choose = choose, listItems = listItems, go = go, interact = interact, talkTo = talkTo,
+      readLists = readLists, lastOption = lastOption, pickYesNo = pickYesNo, saveGame = saveGame,
+      visit = visit, conn = conn, warp = warp, exitTo = exitTo, northmost = northmost,
+      typeName = typeName, weak = weak, healHere = healHere, travel = travel, trainTo = trainTo, stage = stage,
+      frame = function() return frame end,
+      setContinued = function(value) continued = value end,
+      continued = function() return continued end,
+      -- the region's map: neighbours of a map, towns with a Center, their spoken names
+      setWorld = function(edgesFn, centers, labels) edges, CENTERS, TOWN_LABEL = edgesFn, centers, labels end,
+      setStateLine = function(fn) stateLine = fn end,
+    }
+    dofile("tests/access/drivers/frlg_walkthrough_stages.lua")(W)
+  end
 
   -- ------------------------------------------------------------ run
   local speed = tonumber(os.getenv("WALK_SPEED") or "")
