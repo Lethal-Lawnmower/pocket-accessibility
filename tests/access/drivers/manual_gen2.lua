@@ -10,7 +10,7 @@ return function(game)
   local SwitchWalk = require("src.access.nav.SwitchWalk")
   local mode = os.getenv("MODE") or "manual"
   if not L.settle(2000, true) then U.log("FAIL", "never reached the free world") return end
-  L.giveParty("FERALIGATR", 80, { "STRENGTH", "SURF", "CUT", "WATERFALL" },
+  L.giveParty("FERALIGATR", 80, { "SURF", "STRENGTH", "CUT", "WATERFALL" },
     { "ZEPHYR", "HIVE", "PLAIN", "FOG", "STORM", "MINERAL", "GLACIER", "RISING" })
   game.save.repelSteps = 60000
 

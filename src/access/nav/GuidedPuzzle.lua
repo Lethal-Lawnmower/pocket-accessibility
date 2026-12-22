@@ -13,7 +13,7 @@ local Guided = {}
 local MAX_TRIES = 150
 local CALM_FRAMES = 24
 
-local iceStep
+local iceStep, pollPush
 
 local DIRECTION = { ["0,-1"] = "up", ["0,1"] = "down", ["-1,0"] = "left", ["1,0"] = "right" }
 
@@ -51,6 +51,9 @@ local function begin(navigation, kind)
     originalGoals = navigation.goals,
     originalTargetGoals = navigation.targetMapId == navigation.mapId and navigation.targetGoals or nil,
     originalAppendInstructions = navigation.appendInstructions,
+    -- a leg of a journey (Mt. Ember's summit, by way of its caves): the detour opens
+    -- the leg's way, and the journey goes on from there
+    wasJourney = navigation.journey, wasLegFinal = navigation.currentLegFinal,
     tried = {}, uses = {}, failed = {}, edges = {}, tries = 0,
   }
   return navigation.puzzle
@@ -141,6 +144,7 @@ local function pickSign(nav, navigation, overworld, signs, hidden, state)
     for _, sign in ipairs(signs) do
       local standingOn = sign.step and sign.x == player.cellX and sign.y == player.cellY
       if worked then
+        if sign.label == worked and standingOn then return { stepOff = true, x = sign.x, y = sign.y } end
         if sign.label == worked and not standingOn and reachable(sign) then return sign end
       elseif not tried[sign.label] and not standingOn and reachable(sign) then
         local failed = hidden and puzzle.anchorLabel and puzzle.failed[puzzle.anchorLabel]
@@ -244,6 +248,14 @@ local function switchStep(nav, navigation, overworld)
       if ok and remote then return false, nil, remote end
     end
     return false, puzzle.tries > 0 and "No switch on this floor opens the way" or nil
+  end
+  if sign.stepOff then
+    -- the floor switch to use next is the one underfoot: it fires on the step onto it
+    local off = type(nav.stepOffCell) == "function" and nav:stepOffCell(overworld) or nil
+    if not off then return false, "No switch on this floor opens the way" end
+    puzzle.sign = nil
+    return aim(navigation, { off }, "Then step back onto the switch",
+      table.concat({ "offswitch", sign.x, sign.y, puzzle.tries }, ":"))
   end
   puzzle.sign, puzzle.signState, puzzle.hidden = sign, state, hidden
   local instruction
@@ -461,7 +473,7 @@ function Guided.restore(navigation)
   navigation.goals = puzzle.originalGoals
   if puzzle.originalTargetGoals ~= nil then navigation.targetGoals = puzzle.originalTargetGoals end
   navigation.appendInstructions = puzzle.originalAppendInstructions
-  navigation.journey, navigation.currentLegFinal = nil, nil
+  navigation.journey, navigation.currentLegFinal = puzzle.wasJourney, puzzle.wasLegFinal
   navigation.puzzle = nil
   navigation.pendingPuzzleIntro = nil
   navigation.lastDirectiveKey = nil
@@ -507,6 +519,38 @@ function Guided.update(nav, navigation, overworld)
   return true
 end
 
+-- A push moves the boulder and leaves the player where they stand (Gen 3: no step, no
+-- bump), so nothing refreshed the directions and the next push was never said.  While
+-- the player stands on the pushing cell the cell ahead is watched: once the boulder
+-- has left it and the game has settled, the directions go on.
+local STEP = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
+function pollPush(nav, puzzle)
+  local plan = puzzle.plan
+  local delta = plan and STEP[plan.direction]
+  local overworld = delta and nav:worldForCommand()
+  if not overworld then return end
+  local player = overworld.player
+  if player.cellX ~= plan.standX or player.cellY ~= plan.standY then
+    puzzle.aheadFull, puzzle.pushCalm = nil, nil
+    return
+  end
+  local x, y = plan.standX + delta[1], plan.standY + delta[2]
+  local full = false
+  for _, entity in ipairs(overworld.entities or overworld.npcs or {}) do
+    if entity ~= player and entity.cellX == x and entity.cellY == y then full = true end
+  end
+  if full then
+    puzzle.aheadFull, puzzle.pushCalm = true, nil
+  elseif puzzle.aheadFull then
+    puzzle.pushCalm = (puzzle.pushCalm or 0) + 1
+    if puzzle.pushCalm >= CALM_FRAMES then -- (the boulder's own slide is over by then)
+      puzzle.aheadFull, puzzle.pushCalm = nil, nil
+      puzzle.wasAtStand = true
+      return nav:refreshActiveNavigation()
+    end
+  end
+end
+
 -- Per frame.  A switch is pressed with A and the player does not move, so no step
 -- refreshes the directions: when the game has been busy (the switch's text, its
 -- question, the floor changing) and is free again, the directions go on by themselves.
@@ -514,6 +558,7 @@ function Guided.poll(nav)
   if nav.guidedRemote then return pollRemote(nav) end
   local navigation = nav.activeNavigation
   local puzzle = navigation and navigation.puzzle
+  if puzzle and puzzle.kind == "boulders" and not nav.pendingRoute then return pollPush(nav, puzzle) end
   if not (puzzle and puzzle.kind == "switch") or nav.pendingRoute then return end
   local overworld = nav:worldForCommand()
   if not overworld then

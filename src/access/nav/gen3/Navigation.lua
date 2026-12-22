@@ -1446,6 +1446,7 @@ function Navigation:processWorldEvents(_state)
       end
     end
     if navigation and navigation.awaitingMap then self:resumeRegionalNavigation() end
+    self:announcePadArrival()
     return
   end
   return Shared.processWorldEvents(self, {
@@ -3619,6 +3620,11 @@ function Navigation:regionalNextLeg(navigation)
     danceText = "Stepping off the thin ice and back on, to fall through to " .. destinationName
   elseif transition.kind == "fall" then
     instruction = "Step onto the cracked ice to fall through to " .. destinationName
+    if transition.x == live.player.cellX and transition.y == live.player.cellY then
+      -- the player's own step cracked it and they stand on it: nothing happens until
+      -- they step off and on again
+      instruction = "Step off and back on to fall through to " .. destinationName
+    end
   end
   return {
     final = false,

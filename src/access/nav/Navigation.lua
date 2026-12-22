@@ -371,12 +371,21 @@ function Accessibility:subscribeWorldEvents()
     events:on("map.entered", function(event)
       if not self.enabled or type(event) ~= "table" then return end
       local navigation = self.activeNavigation
-      if navigation and navigation.journey and navigation.nextMapId == event.mapId then
+      -- (the leg's own map again: a teleport pad on the way, which lands on the floor it
+      -- left; the journey used to end there without a word)
+      if navigation and navigation.journey
+         and (navigation.nextMapId == event.mapId or navigation.mapId == event.mapId) then
         self:cancelPendingRoute(false)
         navigation.mapId = event.mapId
         navigation.awaitingMap = true
         navigation.lastDirectiveKey = nil
       else
+        -- a pad that lands on its own map: the directions to it ended without a word
+        -- (the map's name is not said again), so the arrival is said (decision 81)
+        if navigation and navigation.mapId == event.mapId and navigation.targetType == "warp"
+           and not navigation.puzzle then
+          self.pendingPadArrival = { targetId = navigation.targetId, targetLabel = navigation.targetLabel }
+        end
         self:stopNavigation(false)
         self:cancelPendingRoute(false)
       end
@@ -579,7 +588,9 @@ function Accessibility:processWorldEvents(state)
       if navigation and navigation.awaitingMap then
         self:resumeRegionalNavigation()
       end
+      self:announcePadArrival()
     end
+    self.pendingPadArrival = nil
     return
   end
 
@@ -2205,6 +2216,11 @@ function Accessibility:regionalNextLeg(navigation)
   local instruction = transition.kind == "connection"
     and ("Continue " .. transition.direction .. " to " .. destinationName)
     or ("Continue to " .. destinationName)
+  if transition.kind ~= "connection" and type(self.warpPressDirection) == "function" then
+    -- an edge carpet fires only while its direction is held: say which (decision 81)
+    local okPress, press = pcall(self.warpPressDirection, self, overworld, transition.x, transition.y)
+    if okPress and press then instruction = "Continue " .. press .. " to " .. destinationName end
+  end
   return {
     final = false,
     goals = { { x = transition.x, y = transition.y } },
@@ -2683,8 +2699,12 @@ function Accessibility:advancePendingRoute(pending, result, routeError)
     -- through teleport pads and creates a long synchronous pause. Regional
     -- dry journeys still precede the hypothetical all-requirements policy, so
     -- Safari's walk-around route wins over an invented Surf prerequisite.
+    -- (not while a detour to a push or a switch runs toward another map's target: the
+    -- journey there would take the directions away from the detour)
+    local detour = pending.navigation and pending.navigation.puzzle
     if pending.routePolicy == 2 and pending.continuous and pending.navigation
-       and pending.navigation.targetMapId and not pending.isRegionalLeg then
+       and pending.navigation.targetMapId and not pending.isRegionalLeg
+       and not (detour and detour.kind and detour.originalTargetGoals == nil) then
       local leg = self:regionalNextLeg(pending.navigation)
       if leg and not leg.final then
         return self:startRegionalLeg(pending.navigation, leg)
@@ -2718,7 +2738,7 @@ function Accessibility:advancePendingRoute(pending, result, routeError)
   local guidedReason
   if not result and routeError == "no path" and pending.continuous
      and pending.navigation and not pending.navigation.puzzle
-     and not pending.navigation.journey and pending.overworld then
+     and pending.overworld then
     local started
     started, guidedReason = GuidedPuzzle.start(self, pending.navigation, pending.overworld)
     if started then return self:refreshActiveNavigation() end
@@ -2899,6 +2919,16 @@ function Accessibility:noteRouteDeviation(navigation, overworld)
   return deviated
 end
 
+-- Said once the player stands where a same-map pad set them down (map.entered above).
+function Accessibility:announcePadArrival()
+  local arrival = self.pendingPadArrival
+  self.pendingPadArrival = nil
+  if not arrival or self.activeNavigation then return false end
+  self:emitSemantic("navigation.arrived", { text = "Arrived at destination",
+    targetId = arrival.targetId, targetLabel = arrival.targetLabel, action = "arrived" })
+  return self:announceManual({ "Arrived at destination" })
+end
+
 function Accessibility:refreshActiveNavigation()
   local navigation = self.activeNavigation
   if not navigation or self.pendingRoute then return false end
@@ -3030,9 +3060,41 @@ function Accessibility:updateNavigationInterruption(state)
   return false
 end
 
+-- A teleport pad that lands on its own map moves the player with no step and no new
+-- map, so nothing refreshed the directions: they fell silent on the far pad.  Once the
+-- player has stood for a moment more than a step from where the directions last saw
+-- them, a journey plans its next leg from there and plain directions are refreshed (to
+-- a pad, that is the arrival: refreshActiveNavigation).
+local JUMP_FRAMES = 10
+function Accessibility:pollJump()
+  local navigation = self.activeNavigation
+  local seen = navigation and navigation.lastSeenCell
+  if not seen or navigation.awaitingMap then return false end
+  local overworld = self:worldForCommand()
+  local player = overworld and overworld.player
+  if not player or currentMapId(overworld) ~= navigation.mapId
+     or math.abs(player.cellX - seen.x) + math.abs(player.cellY - seen.y) <= 1 then
+    navigation.jumpFrames = nil
+    return false
+  end
+  navigation.jumpFrames = (navigation.jumpFrames or 0) + 1
+  if navigation.jumpFrames < JUMP_FRAMES then return false end
+  navigation.jumpFrames = nil
+  navigation.lastDirectiveKey = nil
+  if navigation.journey then
+    -- (also on the way to a switch or a push: the detour's cells are the journey's target)
+    navigation.lastSeenCell = { x = player.cellX, y = player.cellY }
+    return self:resumeRegionalNavigation()
+  end
+  return self:refreshActiveNavigation()
+end
+
 function Accessibility:updatePendingRoute()
   local pending = self.pendingRoute
-  if not pending then return GuidedPuzzle.poll(self) end
+  if not pending then
+    if self:pollJump() then return end
+    return GuidedPuzzle.poll(self)
+  end
   local overworld = self:worldForCommand()
   if not overworld and pending.continuous
      and pending.navigation == self.activeNavigation then

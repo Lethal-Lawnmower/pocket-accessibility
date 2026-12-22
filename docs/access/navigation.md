@@ -207,6 +207,36 @@ Route 1, a wild PIDGEY interrupted, the battle played normally, and after
 "Got away safely!" the trace says "Resuming walk to North connection to
 Viridian City". The trainer path is unit-tested only.
 
+## Spoken directions through puzzles (`src/access/nav/GuidedPuzzle.lua`, decision 81)
+
+The owner asked that every puzzle can be finished by auto-walk, by hand and by ear in all eleven games.
+Before 2026-12-21 spoken directions (K) stopped at "Cannot reach yet" (Gen 1, Gen 2) or "use auto walk"
+(Gen 3) wherever auto-walk would push boulders or try switches; only Victory Road's switch boulders (Gen 1)
+and Gen 2's hole floors had a detour. Now, when K's target has no route, the plans auto-walk uses become a
+detour the player walks. Nothing is pressed or moved for the player, and AUTO-WALK PUZZLES does not turn it off.
+
+| In the way | What K says | Plan used |
+|---|---|---|
+| Boulders | "Boulders block the way. Walk to the pushing position", directions there, then "Push left" (with "Use Strength ..." first when it is off), again after each push, then "The way is open" and the directions to the target | `Navigation:boulderOpening`, planned again only after the player has stood on the pushing cell |
+| Switches that show (Mansion, Goldenrod's room, Mauville, Mossdeep) | "The way is closed. Walk to a switch to try", directions, "Face up and press A" (a floor switch is simply walked onto), then the next switch or "The way is open" | `switchSigns`; least-used switch first; each floor state's tried switches are remembered and the walk ends with "No switch on this floor opens the way" when all are exhausted |
+| A switch on another floor (Pokémon Mansion in FireRed, LeafGreen) | "No switch here opens the way. Going to a switch on another floor", a journey there, "Face up and press A", then "The way is open" and a journey to the target | `Navigation:remoteSwitch` |
+| Hidden switches (Vermilion Gym's cans) | "The way is locked. Walk to the next place to search", "Face left and press A" | `hiddenSwitchSigns`, nearest to the last can that did something; a wrong second can is remembered against its first, so the same wrong neighbour is not first choice again |
+| Thin ice (Sootopolis Gym) | "Thin ice: every ice cell must be stepped on once. One cell at a time", then one cell per direction | `IceWalk.plan` |
+| Spinning gates (Fortree Gym, Trick House) | plain directions; they come from the gate search, kept while the player walks along it | `Navigation:gateRouteRequest` over `plannedRoute` |
+
+A switch is pressed with A and the player does not move, so no step refreshes the directions: `GuidedPuzzle.poll`
+(each frame) waits until the game has been busy and then free for 24 frames, and goes on by itself. Other
+changes in the same pass: Gen 1's K gives auto-walk's reasons ("Behind doors the quiz machines open", "Blocked
+by ..."); directions to a teleport pad end once the pad has carried the player (they led back to it for ever);
+a journey's stairs say which way to press ("Continue right to ..."), and a pad the player stands on says
+"Step off and back on to go to ...".
+
+Checked by `tests/access/drivers/manual_follow.lua`, a test player that presses K, listens, and presses only
+what the words say (one step per press, one push per push, A when told), with `manual_gen1.lua`,
+`manual_gen2.lua` and `manual_gen3.lua` running it over the puzzle floors, and by following the list's
+"next push" hints on hole and switch floors. `ear_cues.lua` lists what the sonar and footsteps play on the
+same floors. Results are in `status.md` and the games' navigation files. Level: run in game, silent; not heard.
+
 ## Hard-places sweep (`tests/access/drivers/hard_places_sweep.lua`)
 
 Auto-walks to every warp and item ball on the maps most likely to break

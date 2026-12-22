@@ -20,6 +20,8 @@ return function(game)
   if isHoenn then pcall(L.giveParty)
   else pcall(L.giveParty, 9, 90, { "SURF", "STRENGTH", "CUT" }, { "SURF", "STRENGTH", "CUT", "WATERFALL", "ROCK_SMASH", "FLASH" }) end
   if L.repel then pcall(L.repel) end
+  -- the Silph Scope: Pokemon Tower's ghosts cannot be fought without it
+  if not isHoenn and L.giveItem then pcall(L.giveItem, 359, 1) end
   local flash = GameData.flag("FLAG_SYS_USE_FLASH")
 
   local H = { game = game, U = U, heard = L.heard, nav = L.nav, pos = L.pos, tap = L.tap }

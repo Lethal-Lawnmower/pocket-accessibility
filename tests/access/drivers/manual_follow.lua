@@ -30,6 +30,8 @@ function M.parse(line)
   dir = line:match("^Continue (%a+) to ")
   dir = ALIAS[dir] or dir
   if dir and DIRS[dir] then return "leave", dir, 1 end
+  dir = line:match("^Pick up .- facing (%a+)")
+  if dir and DIRS[dir] then return "pick", dir, 0 end
   dir = line:match("^Face (%a+) and press A")
   if dir and DIRS[dir] then return "press", dir, 0 end
   dir = line:match("^Face (%a+) and ")
@@ -69,8 +71,12 @@ function M.new(H)
       game.input.state[dir] = false
       U.wait(3)
       H.settle(900)
-      if key() ~= before then return true end
+      if key() ~= before then
+        if os.getenv("MANUAL_TRACE") then U.log("STEP", dir, before, "->", key()) end
+        return true
+      end
     end
+    if os.getenv("MANUAL_TRACE") then U.log("STEP", dir, before, "-> did not move") end
     return false
   end
 
@@ -158,13 +164,20 @@ function M.new(H)
         if text ~= "" then break end
         if not H.free() then H.settle(900) else U.wait(1) end
         if current and current.left > 0 then break end
-        if not nav.activeNavigation and not nav.pendingRoute and not nav.guidedRemote then break end
+        if not nav.activeNavigation and not nav.pendingRoute and not nav.guidedRemote then
+          -- over: the closing words may come a few frames after
+          U.wait(6)
+          text = H.heard()
+          break
+        end
       end
       local arrivedNow
       for _, line in ipairs(lines(text)) do
         res.heard[#res.heard + 1] = line
         if os.getenv("MANUAL_TRACE") then U.log("HEARD", key(), line) end
         if line:find("Arrived", 1, true) or line == "Already there" then arrivedNow = true end
+        -- beside the target from the start: the words are the closing hint alone
+        if res.steps == 0 and line:find("^Face %a+ and interact") then arrivedNow = true end
         local kind, dir, count, move = M.parse(line)
         if kind then current = { kind = kind, dir = dir, left = count or 0, move = move, line = line, fresh = true } end
         if kind == "offon" then current.left = 1 end
@@ -230,6 +243,14 @@ function M.new(H)
           H.tap("a", 8)
           U.wait(6)
           H.settle(1500)
+        elseif c.kind == "pick" then
+          -- an item ball in the way: take it, then step where it lay
+          c.left = 0
+          F.face(c.dir)
+          H.tap("a", 8)
+          U.wait(6)
+          H.settle(1500)
+          F.step(c.dir)
         elseif c.kind == "face" then
           c.left = 0
           F.face(c.dir)
