@@ -296,7 +296,10 @@ Findings open:
   passes no input while the screen's opening task runs (`Shell:update`: `busy(screenTask)`, the fade and the
   headers sliding in), and the words were said as soon as the screen was visible. `emeraldRead` in
   `HoennPokenav.lua` now holds a screen's first words until that task has ended, so hearing them means a press
-  counts. Evidence level: see Verification for the rerun of `rse_walkthrough`'s pokenav stage.
+  counts. Run in game by driver, silent, not heard: in the two `rse_walkthrough` runs made since the fix, the
+  lesson took every press (the driver reports a finding when A on MR. STONE does nothing, and reported none), and
+  `rse_screens_pokenav` passes. Limit: both runs came after the fix, so there is no before-and-after pair from
+  the same day; the earlier finding is the only "before".
 - Smaller: gender menu presses are lost while the picture slides (open). **Fixed 2026-12-21, all generations:**
   arriving at a connection now ends "Walk left to cross" (the key that steps over that edge; `AutoWalk.lua`,
   `gen3_nav` and Crystal's `gen2_nav` logs); a list line whose label is all capitals ("PC", "TV") was taken for a
