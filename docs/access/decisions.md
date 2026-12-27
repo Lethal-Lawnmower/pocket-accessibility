@@ -625,3 +625,12 @@ With the Linux build ready, the owner asked: "now that we have parity with Windo
 ## 81. Every puzzle by auto-walk, by hand and by ear, in all eleven games (2026-12-21)
 
 The owner asked: "Can you do a manual nav sweep for all 11 games to make sure that puzzles and everything can be completed by nav, manual, and by ear, please?" Read by the agent as: on every puzzle floor of Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald, check that the puzzle can be finished three ways, by auto-walk, by walking by hand on spoken directions (K) and the list's hints, and by the sounds and spoken feedback of plain walking; and fix what cannot (decision 41: "manuals should be able to do it as well, if they have the proper guidance"). Authorized: testing, fixing and adding accessibility code in all eleven games on branch `upstream-v0.4.20`, committed locally. Not covered: merging into `main`, pushing, a release, more agents, or the owner's own hearing test, which stays theirs.
+
+
+## 82. Merge the upstream v0.4.20 branch into local `main` (2026-12-27)
+
+Told that the upstream update and both sweeps were still on the branch `upstream-v0.4.20`, the owner asked: "what's the harm in merging to main? Why don't we just do it?" Read by the agent as approval to merge that branch into the local `main`.
+
+- **Authorized:** the merge into local `main` (a fast-forward; `main` had no commits of its own).
+- **Not covered:** a push to GitHub, a release of any kind (the owner the same day: "I'm not ready for a release just yet"; a gated Windows release was mentioned, its form not yet decided), device builds.
+- **Evidence level of what was merged:** tests passed and run in game by script; nothing heard. The owner said they will test "in a bit".
