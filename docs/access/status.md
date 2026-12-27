@@ -353,8 +353,8 @@ screen reader. The Windows programs share the edited sources: they compile, but 
 ## Navigation
 
 - **Merged into local `main` (decision 82, 2026-12-27):** the branch `upstream-v0.4.20` (upstream v0.4.20,
-  the Linux launcher, decisions 80 and 81) by fast-forward. Not pushed: GitHub's `main` is still at
-  `d3eac0bd`. Before the merge the chat-link line was taken out of the unpushed commit messages at the
+  the Linux launcher, decisions 80 and 81) by fast-forward. Pushed to GitHub the same day at the owner's request
+  (addendum to decision 82); no release, tag or build. Before the merge the chat-link line was taken out of the unpushed commit messages at the
   owner's request (files unchanged; the six such commits already on GitHub were left).
 - **Keyboard, controller and touch after the sweep (2026-12-27):** the sweep above drove the navigation
   commands directly, not through input devices, so the three input paths were rerun on its final code, silent

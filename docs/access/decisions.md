@@ -634,3 +634,5 @@ Told that the upstream update and both sweeps were still on the branch `upstream
 - **Authorized:** the merge into local `main` (a fast-forward; `main` had no commits of its own).
 - **Not covered:** a push to GitHub, a release of any kind (the owner the same day: "I'm not ready for a release just yet"; a gated Windows release was mentioned, its form not yet decided), device builds.
 - **Evidence level of what was merged:** tests passed and run in game by script; nothing heard. The owner said they will test "in a bit".
+
+Addendum (2026-12-27, the push): shown what would go up (109 commits, 33 of them ours; no chat links in the messages; no private material found; no release, tag or build), the owner said: "Yeah, that's fine. It's not a release, so most people aren't going to be trying it anyways." Authorized: pushing `main` to the public repository. Still not covered: a release of any kind. Checked before pushing (source read): upstream's `release.yml` runs on a push to `main`, but its `release` job only runs in upstream's own repository, so on ours it builds and publishes nothing.
