@@ -43,6 +43,13 @@ return function(game)
     end
   end
   local function frames(n) for _ = 1, n do U.wait(1) end end
+  -- The gesture thresholds are in real seconds, and an off-screen run draws
+  -- frames far faster than 60 a second, so waiting for a tap's double-tap
+  -- window must be by the clock, not by frames.
+  local function seconds(n)
+    local untilTime = love.timer.getTime() + n
+    while love.timer.getTime() < untilTime do U.wait(1) end
+  end
 
   local function onMap()
     local nav, adapter, g = Nav.context()
@@ -191,7 +198,7 @@ return function(game)
   -- they update; a second tap stops them
   local function singleTap(place)
     gesture(spots(1, place or LOW), 0, 0, 1)
-    frames(30) -- past the double-tap window
+    seconds(0.4) -- past the double-tap window
     frames(60) -- the route is planned over a few frames before it is said
   end
   singleTap(HIGH)
@@ -272,7 +279,8 @@ return function(game)
   local beforeWalk = where()
   gesture(spots(1, LOW), 0, 0, 1)
   local started = false
-  for _ = 1, 60 do
+  local giveUp = love.timer.getTime() + 2
+  while love.timer.getTime() < giveUp do
     frames(1)
     if AutoWalk.walking() then started = true break end
   end
@@ -281,8 +289,11 @@ return function(game)
   local tappedAt = love.timer.getTime()
   gesture(spots(1, HIGH), 0, 0, 1)
   local stoppedAfter
-  for i = 1, 120 do
+  local stopBy = love.timer.getTime() + 2
+  local i = 0
+  while love.timer.getTime() < stopBy do
     frames(1)
+    i = i + 1
     if not AutoWalk.walking() then stoppedAfter = i break end
   end
   U.log("RESULT", "auto: tap while walking =>", heard(), "walking:", tostring(AutoWalk.walking()),

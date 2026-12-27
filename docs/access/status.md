@@ -352,6 +352,16 @@ screen reader. The Windows programs share the edited sources: they compile, but 
 
 ## Navigation
 
+- **Keyboard, controller and touch after the sweep (2026-12-27):** the sweep above drove the navigation
+  commands directly, not through input devices, so the three input paths were rerun on its final code, silent
+  and off-screen. Run in game by driver, not heard, no physical controller or device: `nav_controller` (Red),
+  `gen2_nav_controller` (Crystal; it answers only when run without `isolated.lua`), `access_keys` (FireRed)
+  and `touch_gestures` (Red, Crystal, Emerald, with `POKEPORT_ACCESS_TOUCH=1`) all answered every step;
+  `touch_gestures_test` 269/269. The touch driver waited for a tap by frames, which an off-screen run draws
+  faster than the tap's 0.3 s window, so its tap lines came out empty (also in the decision 80 run); it now
+  waits by the clock. In such a fast run the auto-walk arrives before the second tap, so "a second tap
+  stops the walk" is not exercised by the driver. Not rerun on Android or iPhone; the device builds predate
+  the sweep's fixes.
 - **By hand, by auto-walk and by ear, all eleven games (decision 81, 2026-12-21):** on branch `upstream-v0.4.20`,
   committed locally, not merged, not pushed. Spoken directions (K) now lead through what auto-walk solves:
   boulders, switches (also on another floor), hidden switches, thin ice, spinning gates, pads, and journeys
